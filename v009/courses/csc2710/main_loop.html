@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8">
+        <title>CSC 2710</title>
+        <link rel="stylesheet" href="../../styles/lessons_shared.css">
+        <link rel="stylesheet" href="../../styles/lessons_bars.css">
+        <style>
+            .diagram svg text { font-family: Arial, Helvetica, sans-serif; }
+            .diagram { overflow-x: auto; }
+            .diagram-caption { font-size: 0.95em; line-height: 1.5; }
+            details { margin: 10px 0; }
+            details > summary { cursor: pointer; font-weight: bold; padding: 4px 0; }
+            .note { margin: 18px 0 22px; padding: 12px 18px; background: #eaf1f7; border-left: 6px solid #2e5a80; border-radius: 6px; }
+            .note p:last-child { margin-bottom: 0; }
+            .note.warn { background: #fbece3; border-left-color: #c0693f; }
+            .note.try { background: #e6f3ea; border-left-color: #3c8a5a; }
+            .note.cs { background: #efe9f7; border-left-color: #6b4aa8; }
+            .note > strong:first-child { display: block; margin-bottom: 4px; }
+        </style>
+    </head>
+
+    <body>
+<p>A film is a stack of still pictures shown fast enough that your brain sees motion. A game works the same way. Every picture is called a <strong>frame</strong>, and the program that produces them is a loop that never stops until the player quits. Understanding this loop is the single most important idea in the whole course, because every engine you will ever use is built around it.</p>
+
+<h3>Part 1. The Idea: Input, Update, Draw</h3>
+<p>Each trip around the loop does three jobs, always in the same order.</p>
+<ul><li><strong>Input.</strong> Find out what the player did since last frame: key presses, mouse clicks, a closed window.</li><li><strong>Update.</strong> Change the game world: move things, apply rules, check for hits, advance timers.</li><li><strong>Draw.</strong> Paint the new state of the world onto the screen.</li></ul>
+        <div class="diagram">
+<svg viewBox="0 0 760 262" style="max-width:1140px;min-width:608px" xmlns="http://www.w3.org/2000/svg"><rect x="290" y="12" width="180" height="76" rx="12" fill="#eaf1f7" stroke="#2e5a80" stroke-width="2.5"/><text x="380" y="44" font-size="17" fill="#2e5a80" text-anchor="middle" font-weight="bold">1. INPUT</text><text x="380" y="66" font-size="13" fill="#1f3b52" text-anchor="middle">what did the player do?</text><rect x="530" y="162" width="180" height="76" rx="12" fill="#e6f3ea" stroke="#3c8a5a" stroke-width="2.5"/><text x="620" y="194" font-size="17" fill="#3c8a5a" text-anchor="middle" font-weight="bold">2. UPDATE</text><text x="620" y="216" font-size="13" fill="#1f3b52" text-anchor="middle">change the world</text><rect x="50" y="162" width="180" height="76" rx="12" fill="#fbece3" stroke="#c0693f" stroke-width="2.5"/><text x="140" y="194" font-size="17" fill="#c0693f" text-anchor="middle" font-weight="bold">3. DRAW</text><text x="140" y="216" font-size="13" fill="#1f3b52" text-anchor="middle">paint the result</text><line x1="450" y1="92" x2="562.4" y2="163.2" stroke="#1f3b52" stroke-width="2.6" stroke-linecap="round"/><polygon points="570,168 558.9,166.9 564.2,158.4" fill="#1f3b52"/><line x1="530" y1="220" x2="241" y2="220" stroke="#1f3b52" stroke-width="2.6" stroke-linecap="round"/><polygon points="232,220 242,215 242,225" fill="#1f3b52"/><line x1="180" y1="164" x2="302.1" y2="96.4" stroke="#1f3b52" stroke-width="2.6" stroke-linecap="round"/><polygon points="310,92 303.7,101.2 298.8,92.5" fill="#1f3b52"/><text x="380" y="150" font-size="15" fill="#5b6b78" text-anchor="middle" font-weight="bold">one frame</text><text x="380" y="170" font-size="13" fill="#5b6b78" text-anchor="middle">then again</text></svg>
+            <div class="diagram-caption">The heartbeat of every game. One trip around the circle produces one frame. At 60 frames per second the circle is traveled sixty times a second, and the player sees smooth motion.</div>
+        </div>
+
+<h3>Part 2. The Smallest Real Game Loop</h3>
+<p>Here is a complete program with a square that slides across the window forever. Read it with the three jobs in mind. Everything is either input, update or draw, plus a little setup and a little cleanup.</p>
+<div class="code-block" data-lang="python">
+<div class="code-block-header">
+<span class="code-block-filename">slide.py</span>
+<span class="code-block-lang">Python</span>
+</div>
+<span class="code-lesson-bl">import pygame
+
+pygame.init()
+screen = pygame.display.set_mode((640, 360))
+clock = pygame.time.Clock()
+
+x = 0
+running = True
+while running:
+    for event in pygame.event.get():
+        if event.type == pygame.QUIT:
+            running = False
+
+    x += 4
+    if x &gt; 640:
+        x = -50
+
+    screen.fill((30, 40, 60))
+    pygame.draw.rect(screen, (240, 180, 60), (x, 150, 50, 50))
+    pygame.display.flip()
+    clock.tick(60)
+
+pygame.quit()
+</span>
+</div>
+        <div class="diagram">
+<svg viewBox="0 0 760 338" style="max-width:1140px;min-width:608px" xmlns="http://www.w3.org/2000/svg"><rect x="30" y="10" width="380" height="36" rx="6" fill="#f2f5f7" stroke="#5b6b78" stroke-width="2"/><text x="220" y="32.8" font-size="14" fill="#1f3b52" text-anchor="middle" font-weight="bold" style="font-family:'Courier New',monospace">pygame.init() ... clock = Clock()</text><text x="430" y="33" font-size="15" fill="#5b6b78" text-anchor="start" font-weight="bold">SETUP, runs once</text><rect x="30" y="56" width="380" height="36" rx="6" fill="#fff4d6" stroke="#1f3b52" stroke-width="2"/><text x="220" y="78.8" font-size="14" fill="#1f3b52" text-anchor="middle" font-weight="bold" style="font-family:'Courier New',monospace">while running:</text><text x="430" y="79" font-size="15" fill="#1f3b52" text-anchor="start" font-weight="bold">the loop: runs every frame</text><rect x="64" y="102" width="346" height="36" rx="6" fill="#eaf1f7" stroke="#2e5a80" stroke-width="2"/><text x="237" y="124.8" font-size="14" fill="#1f3b52" text-anchor="middle" font-weight="bold" style="font-family:'Courier New',monospace">for event in pygame.event.get(): ...</text><text x="430" y="125" font-size="15" fill="#2e5a80" text-anchor="start" font-weight="bold">INPUT</text><rect x="64" y="148" width="346" height="36" rx="6" fill="#e6f3ea" stroke="#3c8a5a" stroke-width="2"/><text x="237" y="170.8" font-size="14" fill="#1f3b52" text-anchor="middle" font-weight="bold" style="font-family:'Courier New',monospace">x += 4   (and wrap around)</text><text x="430" y="171" font-size="15" fill="#3c8a5a" text-anchor="start" font-weight="bold">UPDATE</text><rect x="64" y="194" width="346" height="36" rx="6" fill="#fbece3" stroke="#c0693f" stroke-width="2"/><text x="237" y="216.8" font-size="14" fill="#1f3b52" text-anchor="middle" font-weight="bold" style="font-family:'Courier New',monospace">fill, draw.rect, display.flip()</text><text x="430" y="217" font-size="15" fill="#c0693f" text-anchor="start" font-weight="bold">DRAW</text><rect x="64" y="240" width="346" height="36" rx="6" fill="#efe9f7" stroke="#6b4aa8" stroke-width="2"/><text x="237" y="262.8" font-size="14" fill="#1f3b52" text-anchor="middle" font-weight="bold" style="font-family:'Courier New',monospace">clock.tick(60)</text><text x="430" y="263" font-size="15" fill="#6b4aa8" text-anchor="start" font-weight="bold">PACING: wait until 1/60 s has passed</text><rect x="30" y="286" width="380" height="36" rx="6" fill="#f2f5f7" stroke="#5b6b78" stroke-width="2"/><text x="220" y="308.8" font-size="14" fill="#1f3b52" text-anchor="middle" font-weight="bold" style="font-family:'Courier New',monospace">pygame.quit()</text><text x="430" y="309" font-size="15" fill="#5b6b78" text-anchor="start" font-weight="bold">CLEANUP, runs once</text><line x1="30" y1="56" x2="30" y2="238" stroke="#b8860b" stroke-width="3" stroke-linecap="round"/></svg>
+            <div class="diagram-caption">The same program, labeled. Everything indented under <code class="code-lesson-il">while running:</code> happens once per frame. Setup and cleanup happen once per run.</div>
+        </div>
+
+<h3>Part 3. Why the Event Loop Is Not Optional</h3>
+<p>The <code class="code-lesson-il">for event in pygame.event.get()</code> block looks like it is only there to catch the window's close button, but it does more. Your operating system sends the window a steady stream of messages, such as key presses, mouse moves and requests like "are you still alive?". PyGame collects them in a queue, and <code class="code-lesson-il">pygame.event.get()</code> empties that queue.</p>
+<p>If you never empty the queue, the system decides your program is stuck. The window freezes, turns gray, or shows Not Responding. So even a game that ignores the keyboard must still call <code class="code-lesson-il">event.get()</code> every frame.</p>
+        <div class="diagram">
+<svg viewBox="0 0 760 240" style="max-width:1140px;min-width:608px" xmlns="http://www.w3.org/2000/svg"><rect x="20" y="60" width="140" height="80" rx="8" fill="#f2f5f7" stroke="#5b6b78" stroke-width="2"/><text x="90" y="95.7" font-size="15" fill="#1f3b52" text-anchor="middle" font-weight="bold">Operating</text><text x="90" y="114.5" font-size="15" fill="#1f3b52" text-anchor="middle" font-weight="bold">system</text><line x1="162" y1="100" x2="209.9" y2="100" stroke="#1f3b52" stroke-width="2.4" stroke-linecap="round"/><polygon points="218,100 209,104.5 209,95.5" fill="#1f3b52"/><rect x="220" y="40" width="220" height="120" rx="8" fill="#eaf1f7" stroke="#2e5a80" stroke-width="2"/><text x="330" y="62" font-size="15" fill="#2e5a80" text-anchor="middle" font-weight="bold">event queue</text><rect x="236" y="72" width="188" height="18" rx="3" fill="#fff" stroke="#9aa8b4" stroke-width="1"/><text x="330" y="85" font-size="11.5" fill="#1f3b52" text-anchor="middle" style="font-family:'Courier New',monospace">MOUSEMOTION</text><rect x="236" y="93" width="188" height="18" rx="3" fill="#fff" stroke="#9aa8b4" stroke-width="1"/><text x="330" y="106" font-size="11.5" fill="#1f3b52" text-anchor="middle" style="font-family:'Courier New',monospace">KEYDOWN  K_a</text><rect x="236" y="114" width="188" height="18" rx="3" fill="#fff" stroke="#9aa8b4" stroke-width="1"/><text x="330" y="127" font-size="11.5" fill="#1f3b52" text-anchor="middle" style="font-family:'Courier New',monospace">KEYUP  K_a</text><rect x="236" y="135" width="188" height="18" rx="3" fill="#fff" stroke="#9aa8b4" stroke-width="1"/><text x="330" y="148" font-size="11.5" fill="#1f3b52" text-anchor="middle" style="font-family:'Courier New',monospace">QUIT</text><line x1="442" y1="100" x2="489.9" y2="100" stroke="#1f3b52" stroke-width="2.4" stroke-linecap="round"/><polygon points="498,100 489,104.5 489,95.5" fill="#1f3b52"/><rect x="500" y="60" width="240" height="80" rx="10" fill="#fff4d6" stroke="#b8860b" stroke-width="2"/><text x="620" y="87.3" font-size="14" fill="#1f3b52" text-anchor="middle" font-weight="bold">event.get()</text><text x="620" y="104.8" font-size="14" fill="#1f3b52" text-anchor="middle" font-weight="bold">hands you the list</text><text x="620" y="122.3" font-size="14" fill="#1f3b52" text-anchor="middle" font-weight="bold">and empties the queue</text><text x="380" y="196" font-size="15" fill="#b3261e" text-anchor="middle" font-weight="bold">If nobody empties the queue, the window looks frozen.</text><text x="380" y="218" font-size="14" fill="#5b6b78" text-anchor="middle">Call it once per frame, every frame.</text></svg>
+            <div class="diagram-caption">Messages from the operating system wait in a queue until your loop collects them. Skipping the collection step is the most common reason a first PyGame window freezes.</div>
+        </div>
+
+<h3>Part 4. Pacing the Loop with a Clock</h3>
+<p>Without a limit, the loop would run as fast as the computer allows, perhaps thousands of times a second, and the square would be a blur. <code class="code-lesson-il">clock.tick(60)</code> pauses just long enough so that frames start no closer together than one sixtieth of a second, about 16.7 milliseconds.</p>
+        <div class="diagram">
+<svg viewBox="0 0 760 224" style="max-width:1140px;min-width:608px" xmlns="http://www.w3.org/2000/svg"><text x="380" y="20" font-size="13" fill="#1f3b52" text-anchor="middle" font-weight="bold">FIVE FRAMES AT 60 FPS (each slot is 16.7 ms)</text><rect x="60" y="40" width="128" height="54" rx="0" fill="#fff" stroke="#9aa8b4" stroke-width="1.5"/><rect x="61" y="42" width="64" height="50" fill="#8fb8d9"/><rect x="125" y="42" width="62" height="50" fill="#e9eef2"/><text x="155" y="72" font-size="13" fill="#5b6b78" text-anchor="middle">wait</text><text x="92" y="72" font-size="13" fill="#1f3b52" text-anchor="middle" font-weight="bold">work</text><rect x="188" y="40" width="128" height="54" rx="0" fill="#fff" stroke="#9aa8b4" stroke-width="1.5"/><rect x="189" y="42" width="79.4" height="50" fill="#8fb8d9"/><rect x="268.4" y="42" width="46.6" height="50" fill="#e9eef2"/><text x="290.7" y="72" font-size="13" fill="#5b6b78" text-anchor="middle">wait</text><text x="227.7" y="72" font-size="13" fill="#1f3b52" text-anchor="middle" font-weight="bold">work</text><rect x="316" y="40" width="128" height="54" rx="0" fill="#fff" stroke="#9aa8b4" stroke-width="1.5"/><rect x="317" y="42" width="51.2" height="50" fill="#8fb8d9"/><rect x="368.2" y="42" width="74.8" height="50" fill="#e9eef2"/><text x="404.6" y="72" font-size="13" fill="#5b6b78" text-anchor="middle">wait</text><text x="341.6" y="72" font-size="13" fill="#1f3b52" text-anchor="middle" font-weight="bold">work</text><rect x="444" y="40" width="128" height="54" rx="0" fill="#fff" stroke="#9aa8b4" stroke-width="1.5"/><rect x="445" y="42" width="128" height="50" fill="#8fb8d9"/><text x="508" y="72" font-size="13" fill="#1f3b52" text-anchor="middle" font-weight="bold">work</text><rect x="572" y="40" width="128" height="54" rx="0" fill="#fff" stroke="#9aa8b4" stroke-width="1.5"/><rect x="573" y="42" width="58.9" height="50" fill="#8fb8d9"/><rect x="631.9" y="42" width="67.1" height="50" fill="#e9eef2"/><text x="664.4" y="72" font-size="13" fill="#5b6b78" text-anchor="middle">wait</text><text x="601.4" y="72" font-size="13" fill="#1f3b52" text-anchor="middle" font-weight="bold">work</text><text x="508" y="114" font-size="12" fill="#b3261e" text-anchor="middle" font-weight="bold">just fit</text><rect x="60" y="130" width="200" height="26" rx="4" fill="#8fb8d9" stroke="#8fb8d9" stroke-width="2"/><text x="160" y="147.4" font-size="13" fill="#1f3b52" text-anchor="middle">work: input, update, draw</text><rect x="280" y="130" width="200" height="26" rx="4" fill="#e9eef2" stroke="#9aa8b4" stroke-width="2"/><text x="380" y="147.4" font-size="13" fill="#1f3b52" text-anchor="middle">wait: tick() sleeps</text><text x="60" y="186" font-size="14" fill="#5b6b78" text-anchor="start">If the work takes longer than the slot, tick() has nothing to wait for and the game</text><text x="60" y="206" font-size="14" fill="#5b6b78" text-anchor="start">runs slower than 60 FPS. The pacing only caps the speed, it cannot raise it.</text></svg>
+            <div class="diagram-caption">Each frame has a budget. The loop does its work, and <code class="code-lesson-il">tick()</code> sleeps away whatever time is left. The fourth frame used the whole budget, so there was nothing to wait for.</div>
+        </div>
+<p><code class="code-lesson-il">clock.tick(60)</code> also returns how many milliseconds passed since the previous call. We will put that number to work in the next lesson.</p>
+
+<h3>Part 5. Organizing the Loop</h3>
+<p>The first loop above puts everything in one block, which is fine for twenty lines and hard to live with at two hundred. The standard fix is to give each job its own function. The loop then reads like an outline of the frame.</p>
+<div class="code-block" data-lang="python">
+<div class="code-block-header">
+<span class="code-block-filename">structured.py</span>
+<span class="code-block-lang">Python</span>
+</div>
+<span class="code-lesson-bl">import pygame
+
+WIDTH, HEIGHT = 640, 360
+
+
+def handle_events(state):
+    for event in pygame.event.get():
+        if event.type == pygame.QUIT:
+            state["running"] = False
+
+
+def update(state):
+    state["x"] += 4
+    if state["x"] &gt; WIDTH:
+        state["x"] = -50
+
+
+def draw(screen, state):
+    screen.fill((30, 40, 60))
+    pygame.draw.rect(screen, (240, 180, 60), (state["x"], 150, 50, 50))
+    pygame.display.flip()
+
+
+def main():
+    pygame.init()
+    screen = pygame.display.set_mode((WIDTH, HEIGHT))
+    clock = pygame.time.Clock()
+    state = {"running": True, "x": 0}
+
+    while state["running"]:
+        handle_events(state)
+        update(state)
+        draw(screen, state)
+        clock.tick(60)
+
+    pygame.quit()
+
+
+main()
+</span>
+</div>
+        <div class="diagram">
+<svg viewBox="0 0 760 232" style="max-width:1140px;min-width:608px" xmlns="http://www.w3.org/2000/svg"><rect x="20" y="56" width="160" height="80" rx="10" fill="#fff4d6" stroke="#b8860b" stroke-width="2.5"/><text x="100" y="91.7" font-size="15" fill="#1f3b52" text-anchor="middle" font-weight="bold" style="font-family:'Courier New',monospace">state</text><text x="100" y="110.5" font-size="15" fill="#1f3b52" text-anchor="middle" font-weight="bold" style="font-family:'Courier New',monospace">{ running, x }</text><rect x="260" y="14" width="150" height="40" rx="8" fill="#eaf1f7" stroke="#2e5a80" stroke-width="2"/><text x="335" y="38.8" font-size="14" fill="#1f3b52" text-anchor="middle" font-weight="bold" style="font-family:'Courier New',monospace">handle_events()</text><text x="424" y="39" font-size="13" fill="#1f3b52" text-anchor="start">reads input, may set running = False</text><line x1="180" y1="96" x2="220" y2="96" stroke="#1f3b52" stroke-width="2" stroke-linecap="round"/><line x1="220" y1="34" x2="250.8" y2="34" stroke="#2e5a80" stroke-width="2.2" stroke-linecap="round"/><polygon points="258,34 250,38 250,30" fill="#2e5a80"/><rect x="260" y="76" width="150" height="40" rx="8" fill="#e6f3ea" stroke="#3c8a5a" stroke-width="2"/><text x="335" y="100.8" font-size="14" fill="#1f3b52" text-anchor="middle" font-weight="bold" style="font-family:'Courier New',monospace">update()</text><text x="424" y="101" font-size="13" fill="#1f3b52" text-anchor="start">changes x</text><line x1="220" y1="96" x2="250.8" y2="96" stroke="#3c8a5a" stroke-width="2.2" stroke-linecap="round"/><polygon points="258,96 250,100 250,92" fill="#3c8a5a"/><rect x="260" y="138" width="150" height="40" rx="8" fill="#fbece3" stroke="#c0693f" stroke-width="2"/><text x="335" y="162.8" font-size="14" fill="#1f3b52" text-anchor="middle" font-weight="bold" style="font-family:'Courier New',monospace">draw()</text><text x="424" y="163" font-size="13" fill="#1f3b52" text-anchor="start">reads x, paints the screen</text><line x1="220" y1="158" x2="250.8" y2="158" stroke="#c0693f" stroke-width="2.2" stroke-linecap="round"/><polygon points="258,158 250,162 250,154" fill="#c0693f"/><line x1="220" y1="34" x2="220" y2="158" stroke="#1f3b52" stroke-width="2" stroke-linecap="round"/><text x="380" y="214" font-size="14" fill="#5b6b78" text-anchor="middle">Each function gets the same shared state. Input writes it, update changes it, draw reads it.</text></svg>
+            <div class="diagram-caption">Three small functions around one shared state. Because each function does one job, a bug in how a thing moves lives in <code class="code-lesson-il">update</code>, and a bug in how it looks lives in <code class="code-lesson-il">draw</code>.</div>
+        </div>
+<div class="note "><strong>Rule of thumb</strong><p>Never change the world inside <code class="code-lesson-il">draw</code>, and never draw inside <code class="code-lesson-il">update</code>. If the two jobs get mixed, bugs become very hard to place: something moves when it is only supposed to appear, or appears twice.</p></div>
+
+<h3>Part 6. Classic Bugs</h3>
+<h4>The smear: forgetting to clear the screen</h4>
+<p>A Surface remembers what was painted on it. If you do not wipe it at the start of each draw, every frame is painted on top of the last one, and moving things leave trails.</p>
+        <div class="diagram">
+<svg viewBox="0 0 760 262" style="max-width:1140px;min-width:608px" xmlns="http://www.w3.org/2000/svg"><text x="20" y="20" font-size="15" fill="#1f3b52" text-anchor="start" font-weight="bold">with screen.fill() each frame</text><rect x="20" y="28" width="130" height="74" rx="0" fill="#1e2a3c" stroke="#9aa8b4" stroke-width="1.5"/><rect x="28" y="54" width="22" height="22" fill="#f0b43c"/><text x="85" y="120" font-size="12" fill="#5b6b78" text-anchor="middle">frame 1</text><rect x="162" y="28" width="130" height="74" rx="0" fill="#1e2a3c" stroke="#9aa8b4" stroke-width="1.5"/><rect x="192" y="54" width="22" height="22" fill="#f0b43c"/><text x="227" y="120" font-size="12" fill="#5b6b78" text-anchor="middle">frame 2</text><rect x="304" y="28" width="130" height="74" rx="0" fill="#1e2a3c" stroke="#9aa8b4" stroke-width="1.5"/><rect x="356" y="54" width="22" height="22" fill="#f0b43c"/><text x="369" y="120" font-size="12" fill="#5b6b78" text-anchor="middle">frame 3</text><rect x="446" y="28" width="130" height="74" rx="0" fill="#1e2a3c" stroke="#9aa8b4" stroke-width="1.5"/><rect x="520" y="54" width="22" height="22" fill="#f0b43c"/><text x="511" y="120" font-size="12" fill="#5b6b78" text-anchor="middle">frame 4</text><rect x="588" y="28" width="130" height="74" rx="0" fill="#1e2a3c" stroke="#9aa8b4" stroke-width="1.5"/><rect x="684" y="54" width="22" height="22" fill="#f0b43c"/><text x="653" y="120" font-size="12" fill="#5b6b78" text-anchor="middle">frame 5</text><text x="20" y="144" font-size="15" fill="#1f3b52" text-anchor="start" font-weight="bold">without it</text><rect x="20" y="152" width="130" height="74" rx="0" fill="#1e2a3c" stroke="#9aa8b4" stroke-width="1.5"/><rect x="28" y="178" width="22" height="22" fill="#f0b43c" opacity="0.9"/><text x="85" y="244" font-size="12" fill="#5b6b78" text-anchor="middle">frame 1</text><rect x="162" y="152" width="130" height="74" rx="0" fill="#1e2a3c" stroke="#9aa8b4" stroke-width="1.5"/><rect x="170" y="178" width="22" height="22" fill="#f0b43c" opacity="0.9"/><rect x="192" y="178" width="22" height="22" fill="#f0b43c" opacity="0.9"/><text x="227" y="244" font-size="12" fill="#5b6b78" text-anchor="middle">frame 2</text><rect x="304" y="152" width="130" height="74" rx="0" fill="#1e2a3c" stroke="#9aa8b4" stroke-width="1.5"/><rect x="312" y="178" width="22" height="22" fill="#f0b43c" opacity="0.9"/><rect x="334" y="178" width="22" height="22" fill="#f0b43c" opacity="0.9"/><rect x="356" y="178" width="22" height="22" fill="#f0b43c" opacity="0.9"/><text x="369" y="244" font-size="12" fill="#5b6b78" text-anchor="middle">frame 3</text><rect x="446" y="152" width="130" height="74" rx="0" fill="#1e2a3c" stroke="#9aa8b4" stroke-width="1.5"/><rect x="454" y="178" width="22" height="22" fill="#f0b43c" opacity="0.9"/><rect x="476" y="178" width="22" height="22" fill="#f0b43c" opacity="0.9"/><rect x="498" y="178" width="22" height="22" fill="#f0b43c" opacity="0.9"/><rect x="520" y="178" width="22" height="22" fill="#f0b43c" opacity="0.9"/><text x="511" y="244" font-size="12" fill="#5b6b78" text-anchor="middle">frame 4</text><rect x="588" y="152" width="130" height="74" rx="0" fill="#1e2a3c" stroke="#9aa8b4" stroke-width="1.5"/><rect x="596" y="178" width="22" height="22" fill="#f0b43c" opacity="0.9"/><rect x="618" y="178" width="22" height="22" fill="#f0b43c" opacity="0.9"/><rect x="640" y="178" width="22" height="22" fill="#f0b43c" opacity="0.9"/><rect x="662" y="178" width="22" height="22" fill="#f0b43c" opacity="0.9"/><rect x="684" y="178" width="22" height="22" fill="#f0b43c" opacity="0.9"/><text x="653" y="244" font-size="12" fill="#5b6b78" text-anchor="middle">frame 5</text></svg>
+            <div class="diagram-caption">Top row: the screen is cleared, so each frame shows one square. Bottom row: nothing is cleared, so the squares pile up into a smear.</div>
+        </div>
+<h4>The runaway: no pacing</h4>
+<p>Remove <code class="code-lesson-il">clock.tick(60)</code> and the loop runs as fast as it can. Your fan spins up and the square zooms. The fix is to keep the clock in the loop, and, soon, to use the time it reports.</p>
+<h4>The freeze: an event loop that never runs</h4>
+<p>If the program hangs inside a <code class="code-lesson-il">while</code> loop of your own (for example waiting for a key) without calling <code class="code-lesson-il">pygame.event.get()</code>, the window freezes. A game never waits inside the frame: it checks, then moves on, and checks again next frame.</p>
+
+<h3>Part 7. Engines Take Over This Loop</h3>
+<p>In Godot and Unity you will never write <code class="code-lesson-il">while running:</code>. The engine owns it and calls your functions. But the loop is still there. Here is how the pieces you just wrote map onto the names you will meet in Godot.</p>
+        <div class="diagram">
+<svg viewBox="0 0 760 300" style="max-width:1140px;min-width:608px" xmlns="http://www.w3.org/2000/svg"><text x="190" y="20" font-size="15" fill="#2e5a80" text-anchor="middle" font-weight="bold">your PyGame loop</text><text x="570" y="20" font-size="15" fill="#c0693f" text-anchor="middle" font-weight="bold">Godot calls</text><rect x="40" y="34" width="300" height="38" rx="8" fill="#eaf1f7" stroke="#2e5a80" stroke-width="2"/><text x="190" y="57.8" font-size="14" fill="#1f3b52" text-anchor="middle" font-weight="bold" style="font-family:'Courier New',monospace">before the loop: setup</text><rect x="430" y="34" width="280" height="38" rx="8" fill="#fbece3" stroke="#c0693f" stroke-width="2"/><text x="570" y="57.8" font-size="14" fill="#1f3b52" text-anchor="middle" font-weight="bold" style="font-family:'Courier New',monospace">_ready()</text><line x1="342" y1="53" x2="420.8" y2="53" stroke="#5b6b78" stroke-width="2.2" stroke-linecap="round"/><polygon points="428,53 420,57 420,49" fill="#5b6b78"/><rect x="40" y="86" width="300" height="38" rx="8" fill="#eaf1f7" stroke="#2e5a80" stroke-width="2"/><text x="190" y="109.8" font-size="14" fill="#1f3b52" text-anchor="middle" font-weight="bold" style="font-family:'Courier New',monospace">handle_events(state)</text><rect x="430" y="86" width="280" height="38" rx="8" fill="#fbece3" stroke="#c0693f" stroke-width="2"/><text x="570" y="109.8" font-size="14" fill="#1f3b52" text-anchor="middle" font-weight="bold" style="font-family:'Courier New',monospace">_input(event)</text><line x1="342" y1="105" x2="420.8" y2="105" stroke="#5b6b78" stroke-width="2.2" stroke-linecap="round"/><polygon points="428,105 420,109 420,101" fill="#5b6b78"/><rect x="40" y="138" width="300" height="38" rx="8" fill="#eaf1f7" stroke="#2e5a80" stroke-width="2"/><text x="190" y="161.8" font-size="14" fill="#1f3b52" text-anchor="middle" font-weight="bold" style="font-family:'Courier New',monospace">update(state)</text><rect x="430" y="138" width="280" height="38" rx="8" fill="#fbece3" stroke="#c0693f" stroke-width="2"/><text x="570" y="161.8" font-size="14" fill="#1f3b52" text-anchor="middle" font-weight="bold" style="font-family:'Courier New',monospace">_process(delta)</text><line x1="342" y1="157" x2="420.8" y2="157" stroke="#5b6b78" stroke-width="2.2" stroke-linecap="round"/><polygon points="428,157 420,161 420,153" fill="#5b6b78"/><rect x="40" y="190" width="300" height="38" rx="8" fill="#eaf1f7" stroke="#2e5a80" stroke-width="2"/><text x="190" y="213.8" font-size="14" fill="#1f3b52" text-anchor="middle" font-weight="bold" style="font-family:'Courier New',monospace">draw(screen, state)</text><rect x="430" y="190" width="280" height="38" rx="8" fill="#fbece3" stroke="#c0693f" stroke-width="2"/><text x="570" y="213.8" font-size="14" fill="#1f3b52" text-anchor="middle" font-weight="bold" style="font-family:'Courier New',monospace">_draw()</text><line x1="342" y1="209" x2="420.8" y2="209" stroke="#5b6b78" stroke-width="2.2" stroke-linecap="round"/><polygon points="428,209 420,213 420,205" fill="#5b6b78"/><rect x="40" y="242" width="300" height="38" rx="8" fill="#eaf1f7" stroke="#2e5a80" stroke-width="2"/><text x="190" y="265.8" font-size="14" fill="#1f3b52" text-anchor="middle" font-weight="bold" style="font-family:'Courier New',monospace">clock.tick(60)</text><rect x="430" y="242" width="280" height="38" rx="8" fill="#fbece3" stroke="#c0693f" stroke-width="2"/><text x="570" y="265.8" font-size="14" fill="#1f3b52" text-anchor="middle" font-weight="bold" style="font-family:'Courier New',monospace">done for you</text><line x1="342" y1="261" x2="420.8" y2="261" stroke="#5b6b78" stroke-width="2.2" stroke-linecap="round"/><polygon points="428,261 420,265 420,257" fill="#5b6b78"/></svg>
+            <div class="diagram-caption">The hand-written loop on the left, the engine callbacks on the right. Same jobs, same order. The engine merely owns the <code class="code-lesson-il">while</code>.</div>
+        </div>
+<div class="note try"><strong>Check yourself</strong><p>1. What are the three jobs of one trip around the loop, in order?</p><p>2. A student removes <code class="code-lesson-il">pygame.event.get()</code> because "I don't use the keyboard." What happens to the window?</p><p>3. What does <code class="code-lesson-il">clock.tick(60)</code> do, and what does it not do?</p></div>
+<details><summary>Show suggested answers</summary><p>1. Input, update, draw.</p><p>2. The operating system's messages pile up unread, and the window freezes or shows Not Responding.</p><p>3. It sleeps to keep frames at least 1/60 s apart, so it caps the speed at 60 FPS. It does not make a slow frame faster.</p></details>
+
+<h3>Key Ideas</h3>
+<ul><li>A game is a loop of <strong>input, update, draw</strong>, repeated every frame.</li><li><code class="code-lesson-il">pygame.event.get()</code> must be called every frame, even if you ignore the events.</li><li><code class="code-lesson-il">clock.tick(60)</code> caps the frame rate and reports the time since the last call.</li><li>Keep update and draw in separate functions so bugs are easy to place.</li><li>Engines own this loop and call your <code class="code-lesson-il">_ready</code>, <code class="code-lesson-il">_input</code>, <code class="code-lesson-il">_process</code> and <code class="code-lesson-il">_draw</code> for you.</li></ul>
+    </body>
+</html>

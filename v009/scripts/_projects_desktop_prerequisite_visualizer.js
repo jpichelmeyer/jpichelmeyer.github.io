@@ -27,8 +27,11 @@ window._registerProject({
                 const pa = courses[a].prefixes.join('/'), pb = courses[b].prefixes.join('/');
                 return pa !== pb ? (pa < pb ? -1 : 1) : courses[a].number.localeCompare(courses[b].number, undefined, { numeric: true });
             });
-            const prereqs = {};
-            codes.forEach(c => { prereqs[c] = (courses[c].prereqs || []).map(key).filter(p => courses[p] && p !== c); });
+            const prereqs = {}, slots = {};
+            codes.forEach(c => {
+                slots[c] = (courses[c].prereqs || []).map(e => (Array.isArray(e) ? e : [e]).map(a => (Array.isArray(a) ? a : [a]).map(key).filter(p => courses[p] && p !== c)).filter(a => a.length)).filter(sl => sl.length);
+                prereqs[c] = [...new Set(slots[c].flat(2))];
+            });
             const label = c => `${courses[c].prefixes.join('/')} ${courses[c].number}`;
             const pills = c => courses[c].prefixes.map(p => `<span class="curric-prefix-pill" style="background:${color(p)}">${esc(p)}</span>`).join('');
             const anyPrereqs = codes.some(c => prereqs[c].length);
@@ -67,30 +70,52 @@ window._registerProject({
                 info.textContent = picked.size ? `${picked.size} picked, ${shown.size} shown` : (anyPrereqs ? '' : 'No prerequisites listed in the data yet.');
                 if (!shown.size) { stage.innerHTML = `<div class="pv-empty">Tick courses on the left to see them and the prerequisites they build on.</div>`; return; }
 
-                const col = {}, busy = new Set();
-                const depth = c => {
-                    if (c in col) return col[c];
-                    if (busy.has(c)) return 0;
-                    busy.add(c);
-                    col[c] = Math.max(-1, ...prereqs[c].filter(p => shown.has(p)).map(depth)) + 1;
-                    busy.delete(c);
-                    return col[c];
-                };
-                const cols = [];
-                codes.filter(c => shown.has(c)).forEach(c => (cols[depth(c)] ||= []).push(c));
+                const groups = [], gOf = {};
+                shown.forEach(c => slots[c].forEach(sl => {
+                    if (sl.length < 2) return;
+                    const m = [...new Set(sl.flat())], k = [...m].sort().join('|');
+                    if (groups.some(g => g.k === k) || m.some(p => p in gOf)) return;
+                    const g = { k, alts: sl, m };
+                    m.forEach(p => { gOf[p] = g; });
+                    groups.push(g);
+                }));
+                const col = {};
+                shown.forEach(c => { col[c] = 0; });
+                for (let n = 0, moved = true; moved && n < 200; n++) {
+                    moved = false;
+                    shown.forEach(c => prereqs[c].forEach(p => { if (shown.has(p) && col[c] < col[p] + 1) { col[c] = col[p] + 1; moved = true; } }));
+                    groups.forEach(g => { const mx = Math.max(...g.m.map(p => col[p])); g.m.forEach(p => { if (col[p] !== mx) { col[p] = mx; moved = true; } }); });
+                }
+                const cols = [], done = new Set();
+                codes.filter(c => shown.has(c)).forEach(c => {
+                    if (done.has(c)) return;
+                    (gOf[c] ? gOf[c].m : [c]).forEach(m => { done.add(m); (cols[col[m]] ||= []).push(m); });
+                });
                 const rows = Math.max(...cols.map(k => k.length));
                 const W = PAD * 2 + Math.max(0, cols.length - 1) * COL_W, H = PAD * 2 + Math.max(0, rows - 1) * ROW_H + 14;
                 const pos = {};
                 cols.forEach((k, i) => k.forEach((c, j) => { pos[c] = [PAD + i * COL_W, PAD + (j + (rows - k.length) / 2) * ROW_H]; }));
 
-                const edges = [...shown].flatMap(c => prereqs[c].filter(p => shown.has(p)).map(p => {
-                    const [x1, y1] = pos[p], [x2, y2] = pos[c], mx = (x1 + x2) / 2;
-                    return `<path class="pv-edge" d="M${x1 + R},${y1} C${mx},${y1} ${mx},${y2} ${x2 - R - 3},${y2}" marker-end="url(#pv-arrow)"/>`;
+                const BX = 36;
+                const bounds = g => { const ys = g.m.map(p => pos[p][1]); return [Math.min(...ys) - R - 12, Math.max(...ys) + R + 22]; };
+                const edge = (x1, y1, c) => {
+                    const [x2, y2] = pos[c], mx = (x1 + x2) / 2;
+                    return `<path class="pv-edge" d="M${x1},${y1} C${mx},${y1} ${mx},${y2} ${x2 - R - 3},${y2}" marker-end="url(#pv-arrow)"/>`;
+                };
+                const edges = [...shown].flatMap(c => slots[c].flatMap(sl => {
+                    const g = sl.length > 1 && groups.find(h => h.k === [...new Set(sl.flat())].sort().join('|'));
+                    if (g) { const [t, b] = bounds(g); return [edge(pos[g.m[0]][0] + BX, (t + b) / 2, c)]; }
+                    return sl.flat().map(p => edge(pos[p][0] + R, pos[p][1], c));
                 })).join('');
+                const boxes = groups.map(g => {
+                    const [t, b] = bounds(g), x = pos[g.m[0]][0];
+                    const seps = g.alts.slice(1).map(a => { const y = pos[a[0]][1] - R - 6; return `<line class="pv-or-line" x1="${x - BX + 4}" x2="${x + BX - 4}" y1="${y}" y2="${y}"/><text class="pv-or" x="${x - BX + 6}" y="${y - 2}">or</text>`; }).join('');
+                    return `<g class="pv-slot"><title>Any one of these counts</title><rect x="${x - BX}" y="${t}" width="${BX * 2}" height="${b - t}" rx="10"/>${seps}</g>`;
+                }).join('');
                 stage.innerHTML = `
                     <svg class="pv-svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">
                         <defs><marker id="pv-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 Z"/></marker></defs>
-                        <g>${edges}</g><g>${[...shown].map(c => nodeHTML(c, ...pos[c])).join('')}</g>
+                        <g>${boxes}</g><g>${edges}</g><g>${[...shown].map(c => nodeHTML(c, ...pos[c])).join('')}</g>
                     </svg>`;
             };
 

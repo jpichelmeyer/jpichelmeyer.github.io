@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8">
+        <title>CSC 2710</title>
+        <link rel="stylesheet" href="../../styles/lessons_shared.css">
+        <link rel="stylesheet" href="../../styles/lessons_bars.css">
+        <style>
+            .diagram svg text { font-family: Arial, Helvetica, sans-serif; }
+            .diagram { overflow-x: auto; }
+            .diagram-caption { font-size: 0.95em; line-height: 1.5; }
+            details { margin: 10px 0; }
+            details > summary { cursor: pointer; font-weight: bold; padding: 4px 0; }
+            .note { margin: 18px 0 22px; padding: 12px 18px; background: #eaf1f7; border-left: 6px solid #2e5a80; border-radius: 6px; }
+            .note p:last-child { margin-bottom: 0; }
+            .note.warn { background: #fbece3; border-left-color: #c0693f; }
+            .note.try { background: #e6f3ea; border-left-color: #3c8a5a; }
+            .note.cs { background: #efe9f7; border-left-color: #6b4aa8; }
+            .note > strong:first-child { display: block; margin-bottom: 4px; }
+        </style>
+    </head>
+
+    <body>
+<p>A real game is more than its gameplay. It has a title screen, an options page, a pause menu, a game over screen. Each of these looks different, listens to different keys, and does different things every frame. If you try to cram them all into one big <code class="code-lesson-il">if</code> ladder in one big loop, the code turns into a tangle. The calmer way is to treat each screen as a <strong>state</strong> and let a small piece of code decide which state is in charge.</p>
+
+<h3>Part 1. Screens Are States</h3>
+<p>At any moment a game is in exactly one state. Pressing Enter on the title moves it into play. Running out of lives moves it to game over. Describing the whole game as states, plus the <strong>transitions</strong> between them, is the clearest way to see its structure before you write any code.</p>
+        <div class="diagram">
+<svg viewBox="0 0 760 290" style="max-width:1140px;min-width:608px" xmlns="http://www.w3.org/2000/svg"><rect x="40" y="78" width="160" height="64" rx="32" fill="#eaf1f7" stroke="#2e5a80" stroke-width="3"/><text x="120" y="115.8" font-size="17" fill="#1f3b52" text-anchor="middle" font-weight="bold">MENU</text><rect x="300" y="78" width="160" height="64" rx="32" fill="#e6f3ea" stroke="#3c8a5a" stroke-width="3"/><text x="380" y="115.8" font-size="17" fill="#1f3b52" text-anchor="middle" font-weight="bold">PLAYING</text><rect x="300" y="218" width="160" height="64" rx="32" fill="#fff4d6" stroke="#b8860b" stroke-width="3"/><text x="380" y="255.8" font-size="17" fill="#1f3b52" text-anchor="middle" font-weight="bold">PAUSED</text><rect x="560" y="78" width="160" height="64" rx="32" fill="#fbe9e7" stroke="#b3261e" stroke-width="3"/><text x="640" y="115.8" font-size="17" fill="#1f3b52" text-anchor="middle" font-weight="bold">GAME OVER</text><line x1="202" y1="100" x2="287.9" y2="100" stroke="#1f3b52" stroke-width="2.5" stroke-linecap="round"/><polygon points="296,100 287,104.5 287,95.5" fill="#1f3b52"/><text x="249" y="90" font-size="13" fill="#1f3b52" text-anchor="middle" font-weight="bold">press Space</text><line x1="462" y1="100" x2="547.9" y2="100" stroke="#1f3b52" stroke-width="2.5" stroke-linecap="round"/><polygon points="556,100 547,104.5 547,95.5" fill="#1f3b52"/><text x="509" y="90" font-size="13" fill="#1f3b52" text-anchor="middle" font-weight="bold">lives = 0</text><line x1="350" y1="144" x2="350" y2="207.9" stroke="#1f3b52" stroke-width="2.5" stroke-linecap="round"/><polygon points="350,216 345.5,207 354.5,207" fill="#1f3b52"/><text x="338" y="184" font-size="13" fill="#1f3b52" text-anchor="end" font-weight="bold">Esc</text><line x1="410" y1="216" x2="410" y2="152.1" stroke="#1f3b52" stroke-width="2.5" stroke-linecap="round"/><polygon points="410,144 414.5,153 405.5,153" fill="#1f3b52"/><text x="422" y="184" font-size="13" fill="#1f3b52" text-anchor="start" font-weight="bold">Esc</text><path d="M 640 142 C 640 215 160 230 130 144" fill="none" stroke="#1f3b52" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/><polygon points="128,142 121,158 138,156" fill="#1f3b52" stroke="#1f3b52" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/><text x="520" y="232" font-size="13" fill="#1f3b52" text-anchor="middle" font-weight="bold">press Space</text><text x="120" y="64" font-size="13" fill="#5b6b78" text-anchor="middle" font-weight="bold">start here</text><line x1="120" y1="70" x2="120" y2="67.9" stroke="#5b6b78" stroke-width="0.1" stroke-linecap="round"/><polygon points="120,76 115.5,67 124.5,67" fill="#5b6b78"/></svg>
+            <div class="diagram-caption">A state machine. Each bubble is a state and each arrow is a transition with its trigger. Drawing this on paper first answers most design questions before any code exists.</div>
+        </div>
+<p>These states do not merely look different, they <strong>behave</strong> differently. That is the real reason to separate them.</p>
+        <div class="diagram">
+<svg viewBox="0 0 760 262" style="max-width:1140px;min-width:608px" xmlns="http://www.w3.org/2000/svg"><rect x="20" y="14" width="225" height="130" rx="6" fill="#1e2a3c" stroke="#2e5a80" stroke-width="3"/><text x="132" y="62" font-size="20" fill="#fff" text-anchor="middle" font-weight="bold">MY GAME</text><rect x="82" y="82" width="100" height="28" rx="14" fill="none" stroke="#fff" stroke-width="1.5"/><text x="132" y="100.1" font-size="12" fill="#fff" text-anchor="middle">Press Space</text><text x="132" y="168" font-size="15" fill="#2e5a80" text-anchor="middle" font-weight="bold">MENU</text><rect x="265" y="14" width="225" height="130" rx="6" fill="#24402f" stroke="#3c8a5a" stroke-width="3"/><rect x="361" y="110" width="30" height="22" fill="#f0b43c"/><rect x="315" y="60" width="18" height="18" fill="#dc5a50"/><rect x="365" y="60" width="18" height="18" fill="#dc5a50"/><rect x="415" y="60" width="18" height="18" fill="#dc5a50"/><text x="273" y="32" font-size="12" fill="#fff" text-anchor="start" font-weight="bold">SCORE 120</text><text x="377" y="168" font-size="15" fill="#3c8a5a" text-anchor="middle" font-weight="bold">PLAYING</text><rect x="510" y="14" width="225" height="130" rx="6" fill="#40242a" stroke="#b3261e" stroke-width="3"/><text x="622" y="66" font-size="20" fill="#fff" text-anchor="middle" font-weight="bold">GAME OVER</text><text x="622" y="94" font-size="13" fill="#fff" text-anchor="middle">final score 120</text><text x="622" y="120" font-size="12" fill="#d0d8e0" text-anchor="middle">Space to continue</text><text x="622" y="168" font-size="15" fill="#b3261e" text-anchor="middle" font-weight="bold">GAME OVER</text><text x="132" y="200" font-size="13" fill="#1f3b52" text-anchor="middle" font-weight="bold">Space starts play</text><text x="132" y="222" font-size="12.5" fill="#5b6b78" text-anchor="middle">update does almost nothing</text><text x="132" y="242" font-size="12.5" fill="#5b6b78" text-anchor="middle">draw shows title</text><text x="377" y="200" font-size="13" fill="#1f3b52" text-anchor="middle" font-weight="bold">Space scores, Esc pauses</text><text x="377" y="222" font-size="12.5" fill="#5b6b78" text-anchor="middle">update runs the whole world</text><text x="377" y="242" font-size="12.5" fill="#5b6b78" text-anchor="middle">draw shows the world</text><text x="622" y="200" font-size="13" fill="#1f3b52" text-anchor="middle" font-weight="bold">Space returns to menu</text><text x="622" y="222" font-size="12.5" fill="#5b6b78" text-anchor="middle">update only waits</text><text x="622" y="242" font-size="12.5" fill="#5b6b78" text-anchor="middle">draw shows the result</text></svg>
+            <div class="diagram-caption">Three states, three different sets of rules for input, update and draw. The loop around them is identical, only the behavior inside changes.</div>
+        </div>
+
+<h3>Part 2. The First Approach: A Variable and an if Ladder</h3>
+<p>The simplest way to track state is a variable that says which one is current. Each of the three jobs of the loop looks at the variable and chooses what to do.</p>
+<div class="code-block" data-lang="python">
+<div class="code-block-header">
+<span class="code-block-filename">states_simple.py</span>
+<span class="code-block-lang">Python</span>
+</div>
+<span class="code-lesson-bl">import pygame
+
+pygame.init()
+screen = pygame.display.set_mode((640, 360))
+clock = pygame.time.Clock()
+font = pygame.font.Font(None, 48)
+
+MENU, PLAYING, GAME_OVER = "menu", "playing", "game_over"
+state = MENU
+score = 0
+time_left = 0.0
+dt = 0.0
+
+running = True
+while running:
+    for event in pygame.event.get():
+        if event.type == pygame.QUIT:
+            running = False
+        elif event.type == pygame.KEYDOWN and event.key == pygame.K_SPACE:
+            if state == MENU:
+                state, score, time_left = PLAYING, 0, 5.0
+            elif state == PLAYING:
+                score += 1
+            elif state == GAME_OVER:
+                state = MENU
+
+    if state == PLAYING:
+        time_left -= dt
+        if time_left &lt;= 0:
+            state = GAME_OVER
+
+    screen.fill((30, 40, 60))
+    if state == MENU:
+        text = "Press SPACE to start"
+    elif state == PLAYING:
+        text = "Score %d   Time %.1f" % (score, time_left)
+    else:
+        text = "Game over: %d" % score
+    label = font.render(text, True, (255, 255, 255))
+    screen.blit(label, label.get_rect(center=(320, 180)))
+    pygame.display.flip()
+    dt = clock.tick(60) / 1000
+
+pygame.quit()
+</span>
+</div>
+<p>This works, and for a tiny game it is perfectly good. But look at what is happening: every one of the three jobs now has its own <code class="code-lesson-il">if state == ...</code> ladder. Add a pause screen and an options screen and every ladder gets two more rungs, scattered across the file.</p>
+        <div class="diagram">
+<svg viewBox="0 0 760 268" style="max-width:1140px;min-width:608px" xmlns="http://www.w3.org/2000/svg"><text x="130" y="22" font-size="14" fill="#b3261e" text-anchor="middle" font-weight="bold">one big loop</text><text x="560" y="22" font-size="14" fill="#3c8a5a" text-anchor="middle" font-weight="bold">one small loop, many states</text><rect x="20" y="36" width="220" height="190" rx="8" fill="#fff" stroke="#b3261e" stroke-width="2"/><text x="32" y="56" font-size="11.5" fill="#1f3b52" text-anchor="start" font-weight="bold" style="font-family:'Courier New',monospace">handle events:</text><text x="32" y="73" font-size="11.5" fill="#b3261e" text-anchor="start" style="font-family:'Courier New',monospace">  if MENU: ...</text><text x="32" y="90" font-size="11.5" fill="#b3261e" text-anchor="start" style="font-family:'Courier New',monospace">  if PLAYING: ...</text><text x="32" y="107" font-size="11.5" fill="#b3261e" text-anchor="start" style="font-family:'Courier New',monospace">  if PAUSED: ...</text><text x="32" y="124" font-size="11.5" fill="#b3261e" text-anchor="start" style="font-family:'Courier New',monospace">  if OPTIONS: ...</text><text x="32" y="141" font-size="11.5" fill="#1f3b52" text-anchor="start" font-weight="bold" style="font-family:'Courier New',monospace">update:</text><text x="32" y="158" font-size="11.5" fill="#b3261e" text-anchor="start" style="font-family:'Courier New',monospace">  if PLAYING: ...</text><text x="32" y="175" font-size="11.5" fill="#1f3b52" text-anchor="start" font-weight="bold" style="font-family:'Courier New',monospace">draw:</text><text x="32" y="192" font-size="11.5" fill="#b3261e" text-anchor="start" style="font-family:'Courier New',monospace">  if MENU: ...</text><text x="32" y="209" font-size="11.5" fill="#b3261e" text-anchor="start" style="font-family:'Courier New',monospace">  if PLAYING: ...</text><text x="130" y="246" font-size="12.5" fill="#b3261e" text-anchor="middle" font-weight="bold">every new state touches every part</text><line x1="260" y1="130" x2="341.9" y2="130" stroke="#5b6b78" stroke-width="2.5" stroke-linecap="round"/><polygon points="350,130 341,134.5 341,125.5" fill="#5b6b78"/><rect x="360" y="36" width="380" height="190" rx="8" fill="#fff" stroke="#3c8a5a" stroke-width="2"/><rect x="376" y="52" width="164" height="66" rx="8" fill="#eaf1f7" stroke="#2e5a80" stroke-width="2"/><text x="458" y="74" font-size="14" fill="#2e5a80" text-anchor="middle" font-weight="bold">Menu</text><text x="458" y="92" font-size="11" fill="#1f3b52" text-anchor="middle" style="font-family:'Courier New',monospace">events()</text><text x="458" y="106" font-size="11" fill="#1f3b52" text-anchor="middle" style="font-family:'Courier New',monospace">update() draw()</text><rect x="556" y="52" width="164" height="66" rx="8" fill="#e6f3ea" stroke="#3c8a5a" stroke-width="2"/><text x="638" y="74" font-size="14" fill="#3c8a5a" text-anchor="middle" font-weight="bold">Playing</text><text x="638" y="92" font-size="11" fill="#1f3b52" text-anchor="middle" style="font-family:'Courier New',monospace">events()</text><text x="638" y="106" font-size="11" fill="#1f3b52" text-anchor="middle" style="font-family:'Courier New',monospace">update() draw()</text><rect x="376" y="132" width="164" height="66" rx="8" fill="#fff4d6" stroke="#b8860b" stroke-width="2"/><text x="458" y="154" font-size="14" fill="#b8860b" text-anchor="middle" font-weight="bold">Paused</text><text x="458" y="172" font-size="11" fill="#1f3b52" text-anchor="middle" style="font-family:'Courier New',monospace">events()</text><text x="458" y="186" font-size="11" fill="#1f3b52" text-anchor="middle" style="font-family:'Courier New',monospace">update() draw()</text><rect x="556" y="132" width="164" height="66" rx="8" fill="#efe9f7" stroke="#6b4aa8" stroke-width="2"/><text x="638" y="154" font-size="14" fill="#6b4aa8" text-anchor="middle" font-weight="bold">Options</text><text x="638" y="172" font-size="11" fill="#1f3b52" text-anchor="middle" style="font-family:'Courier New',monospace">events()</text><text x="638" y="186" font-size="11" fill="#1f3b52" text-anchor="middle" style="font-family:'Courier New',monospace">update() draw()</text><text x="550" y="246" font-size="12.5" fill="#3c8a5a" text-anchor="middle" font-weight="bold">every new state is one new class</text></svg>
+            <div class="diagram-caption">Left: the <code class="code-lesson-il">if</code> ladder spreads each state across three places. Right: each state keeps its own events, update and draw together, in one place.</div>
+        </div>
+
+<h3>Part 3. Each State Is an Object</h3>
+<p>The standard fix is to give each state its own class with the same three methods you already know: handle events, update and draw. A small <strong>Game</strong> object holds the current state and passes each frame's work to it. Now the main loop never mentions menus or pausing, it just says "state, do your thing."</p>
+        <div class="diagram">
+<svg viewBox="0 0 760 244" style="max-width:1140px;min-width:608px" xmlns="http://www.w3.org/2000/svg"><rect x="20" y="60" width="190" height="100" rx="10" fill="#f2f5f7" stroke="#5b6b78" stroke-width="2.5"/><text x="115" y="115.4" font-size="16" fill="#1f3b52" text-anchor="middle" font-weight="bold">main loop</text><text x="115" y="128" font-size="13" fill="#1f3b52" text-anchor="middle" font-weight="bold" style="font-family:'Courier New',monospace">game.run()</text><line x1="212" y1="110" x2="261.9" y2="110" stroke="#1f3b52" stroke-width="2.5" stroke-linecap="round"/><polygon points="270,110 261,114.5 261,105.5" fill="#1f3b52"/><rect x="272" y="40" width="200" height="140" rx="10" fill="#fff4d6" stroke="#b8860b" stroke-width="2.5"/><text x="372" y="64" font-size="16" fill="#b8860b" text-anchor="middle" font-weight="bold">Game</text><text x="372" y="92" font-size="14" fill="#1f3b52" text-anchor="middle" font-weight="bold" style="font-family:'Courier New',monospace">self.state</text><text x="372" y="118" font-size="13" fill="#1f3b52" text-anchor="middle">points at the</text><text x="372" y="136" font-size="13" fill="#1f3b52" text-anchor="middle">current state</text><rect x="540" y="20" width="190" height="44" rx="8" fill="#eaf1f7" stroke="#2e5a80" stroke-width="2"/><text x="635" y="46.8" font-size="14" fill="#1f3b52" text-anchor="middle" font-weight="bold">MenuState</text><rect x="540" y="76" width="190" height="44" rx="8" fill="#e6f3ea" stroke="#3c8a5a" stroke-width="4"/><text x="635" y="102.8" font-size="14" fill="#1f3b52" text-anchor="middle" font-weight="bold">PlayState</text><rect x="540" y="132" width="190" height="44" rx="8" fill="#fbe9e7" stroke="#b3261e" stroke-width="2"/><text x="635" y="158.8" font-size="14" fill="#1f3b52" text-anchor="middle" font-weight="bold">GameOverState</text><line x1="474" y1="110" x2="530" y2="99.5" stroke="#3c8a5a" stroke-width="3.2" stroke-linecap="round"/><polygon points="538,98 530,104.1 528.3,95.2" fill="#3c8a5a"/><line x1="474" y1="100" x2="538" y2="42" stroke="#cfd9e1" stroke-width="1.5" stroke-linecap="round" stroke-dasharray="4 3"/><line x1="474" y1="120" x2="538" y2="154" stroke="#cfd9e1" stroke-width="1.5" stroke-linecap="round" stroke-dasharray="4 3"/><text x="380" y="220" font-size="14" fill="#1f3b52" text-anchor="middle" font-weight="bold">The solid arrow shows who is in charge right now. Switching state just moves the arrow.</text></svg>
+            <div class="diagram-caption">The game forwards each frame to whichever state is current. The loop has no idea what the state is, so adding a state never changes the loop.</div>
+        </div>
+<div class="note cs"><strong>Coming from C#</strong><p>This is the <strong>State pattern</strong> from software design, usually drawn as an interface with several implementing classes. In Python we simply write classes with the same method names. The <code class="code-lesson-il">State</code> base class below plays the role of the interface.</p></div>
+
+<h3>Part 4. Pausing with a State Stack</h3>
+<p>Pause is special. When the game is paused you still want to <strong>see</strong> the frozen play screen underneath, only dimmed. Switching to a pause state that forgets about play would show a blank background. A neat solution is to keep states in a <strong>stack</strong>. Opening the pause menu pushes a state on top, and resuming pops it, revealing the state beneath exactly as it was left.</p>
+        <div class="diagram">
+<svg viewBox="0 0 760 262" style="max-width:1140px;min-width:608px" xmlns="http://www.w3.org/2000/svg"><text x="110" y="22" font-size="14" fill="#1f3b52" text-anchor="middle" font-weight="bold">playing</text><line x1="30" y1="40" x2="30" y2="220" stroke="#5b6b78" stroke-width="3" stroke-linecap="round"/><line x1="190" y1="40" x2="190" y2="220" stroke="#5b6b78" stroke-width="3" stroke-linecap="round"/><line x1="30" y1="220" x2="190" y2="220" stroke="#5b6b78" stroke-width="3" stroke-linecap="round"/><rect x="36" y="172" width="148" height="42" rx="6" fill="#e6f3ea" stroke="#3c8a5a" stroke-width="2.5"/><text x="110" y="197.8" font-size="14" fill="#1f3b52" text-anchor="middle" font-weight="bold">PLAYING</text><text x="110" y="244" font-size="12.5" fill="#5b6b78" text-anchor="middle">top: PLAYING (gets the input)</text><line x1="206" y1="150" x2="253.9" y2="150" stroke="#1f3b52" stroke-width="2.4" stroke-linecap="round"/><polygon points="262,150 253,154.5 253,145.5" fill="#1f3b52"/><text x="355" y="22" font-size="14" fill="#1f3b52" text-anchor="middle" font-weight="bold">Esc: push</text><line x1="275" y1="40" x2="275" y2="220" stroke="#5b6b78" stroke-width="3" stroke-linecap="round"/><line x1="435" y1="40" x2="435" y2="220" stroke="#5b6b78" stroke-width="3" stroke-linecap="round"/><line x1="275" y1="220" x2="435" y2="220" stroke="#5b6b78" stroke-width="3" stroke-linecap="round"/><rect x="281" y="172" width="148" height="42" rx="6" fill="#e6f3ea" stroke="#3c8a5a" stroke-width="2.5"/><text x="355" y="197.8" font-size="14" fill="#1f3b52" text-anchor="middle" font-weight="bold">PLAYING</text><rect x="281" y="126" width="148" height="42" rx="6" fill="#fff4d6" stroke="#b8860b" stroke-width="2.5"/><text x="355" y="151.8" font-size="14" fill="#1f3b52" text-anchor="middle" font-weight="bold">PAUSED</text><text x="355" y="244" font-size="12.5" fill="#5b6b78" text-anchor="middle">top: PAUSED (gets the input)</text><line x1="451" y1="150" x2="498.9" y2="150" stroke="#1f3b52" stroke-width="2.4" stroke-linecap="round"/><polygon points="507,150 498,154.5 498,145.5" fill="#1f3b52"/><text x="600" y="22" font-size="14" fill="#1f3b52" text-anchor="middle" font-weight="bold">Esc: pop</text><line x1="520" y1="40" x2="520" y2="220" stroke="#5b6b78" stroke-width="3" stroke-linecap="round"/><line x1="680" y1="40" x2="680" y2="220" stroke="#5b6b78" stroke-width="3" stroke-linecap="round"/><line x1="520" y1="220" x2="680" y2="220" stroke="#5b6b78" stroke-width="3" stroke-linecap="round"/><rect x="526" y="172" width="148" height="42" rx="6" fill="#e6f3ea" stroke="#3c8a5a" stroke-width="2.5"/><text x="600" y="197.8" font-size="14" fill="#1f3b52" text-anchor="middle" font-weight="bold">PLAYING</text><text x="600" y="244" font-size="12.5" fill="#5b6b78" text-anchor="middle">top: PLAYING (gets the input)</text></svg>
+            <div class="diagram-caption">A stack of states. Only the top state receives input and updates. When drawing, every state is drawn from bottom to top, so the dim pause overlay lands on top of the frozen game.</div>
+        </div>
+
+<h3>Part 5. A Complete Mini Game with States</h3>
+<p>Here is a full small program with four states: a title menu, a round that lasts eight seconds in which you press Space to score points, a pause you can open with Esc, and a game over screen. Read the <code class="code-lesson-il">State</code> base class first, then each subclass.</p>
+<div class="code-block" data-lang="python">
+<div class="code-block-header">
+<span class="code-block-filename">state_game.py</span>
+<span class="code-block-lang">Python</span>
+</div>
+<span class="code-lesson-bl">import pygame
+
+WIDTH, HEIGHT = 640, 360
+ROUND_SECONDS = 8.0
+
+
+def draw_text(screen, text, size, center, color=(255, 255, 255)):
+    label = pygame.font.Font(None, size).render(text, True, color)
+    screen.blit(label, label.get_rect(center=center))
+
+
+class State:
+    def handle_event(self, game, event):
+        pass
+
+    def update(self, game, dt):
+        pass
+
+    def draw(self, game, screen):
+        pass
+
+
+class MenuState(State):
+    def handle_event(self, game, event):
+        if event.type == pygame.KEYDOWN and event.key == pygame.K_SPACE:
+            game.change(PlayState())
+
+    def draw(self, game, screen):
+        screen.fill((30, 40, 80))
+        draw_text(screen, "TAP TAP", 80, (WIDTH // 2, 130), (240, 180, 60))
+        draw_text(screen, "Press SPACE to start", 36, (WIDTH // 2, 220))
+
+
+class PlayState(State):
+    def __init__(self):
+        self.score = 0
+        self.time_left = ROUND_SECONDS
+
+    def handle_event(self, game, event):
+        if event.type == pygame.KEYDOWN:
+            if event.key == pygame.K_SPACE:
+                self.score += 1
+            elif event.key == pygame.K_ESCAPE:
+                game.push(PauseState())
+
+    def update(self, game, dt):
+        self.time_left -= dt
+        if self.time_left &lt;= 0:
+            game.change(GameOverState(self.score))
+
+    def draw(self, game, screen):
+        screen.fill((30, 70, 50))
+        draw_text(screen, "Score: %d" % self.score, 60, (WIDTH // 2, 130))
+        draw_text(screen, "Time: %.1f" % max(self.time_left, 0), 40, (WIDTH // 2, 200))
+        bar = int(WIDTH * max(self.time_left, 0) / ROUND_SECONDS)
+        pygame.draw.rect(screen, (240, 180, 60), (0, HEIGHT - 20, bar, 20))
+
+
+class PauseState(State):
+    def handle_event(self, game, event):
+        if event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE:
+            game.pop()
+
+    def draw(self, game, screen):
+        shade = pygame.Surface((WIDTH, HEIGHT), pygame.SRCALPHA)
+        shade.fill((0, 0, 0, 150))
+        screen.blit(shade, (0, 0))
+        draw_text(screen, "PAUSED", 80, (WIDTH // 2, 160))
+        draw_text(screen, "Esc to resume", 36, (WIDTH // 2, 230))
+
+
+class GameOverState(State):
+    def __init__(self, score):
+        self.score = score
+
+    def handle_event(self, game, event):
+        if event.type == pygame.KEYDOWN and event.key == pygame.K_SPACE:
+            game.change(MenuState())
+
+    def draw(self, game, screen):
+        screen.fill((70, 30, 40))
+        draw_text(screen, "GAME OVER", 80, (WIDTH // 2, 130))
+        draw_text(screen, "You scored %d" % self.score, 48, (WIDTH // 2, 210))
+        draw_text(screen, "Press SPACE for the menu", 32, (WIDTH // 2, 270))
+
+
+class Game:
+    def __init__(self):
+        pygame.init()
+        self.screen = pygame.display.set_mode((WIDTH, HEIGHT))
+        self.clock = pygame.time.Clock()
+        self.stack = [MenuState()]
+        self.running = True
+
+    def change(self, state):
+        self.stack = [state]
+
+    def push(self, state):
+        self.stack.append(state)
+
+    def pop(self):
+        self.stack.pop()
+
+    def run(self):
+        dt = 0.0
+        while self.running:
+            top = self.stack[-1]
+            for event in pygame.event.get():
+                if event.type == pygame.QUIT:
+                    self.running = False
+                else:
+                    top.handle_event(self, event)
+            top = self.stack[-1]
+            top.update(self, dt)
+            for state in list(self.stack):
+                state.draw(self, self.screen)
+            pygame.display.flip()
+            dt = self.clock.tick(60) / 1000
+        pygame.quit()
+
+
+Game().run()
+</span>
+</div>
+<p>A few things worth noticing.</p>
+<ul><li><code class="code-lesson-il">change</code> replaces the whole stack, so entering a new screen starts fresh. <code class="code-lesson-il">push</code> and <code class="code-lesson-il">pop</code> add and remove a layer on top.</li><li>Only <code class="code-lesson-il">stack[-1]</code>, the top state, receives events and updates. That is what freezes the round while paused.</li><li><code class="code-lesson-il">draw</code> runs for <strong>every</strong> state in the stack from bottom to top. The pause state does not clear the screen, it draws a see-through shade over whatever play just drew. This is the painter's algorithm again.</li><li>The score lives inside <code class="code-lesson-il">PlayState</code>, and <code class="code-lesson-il">GameOverState</code> receives it through its constructor. Passing data to the next state this way avoids global variables.</li></ul>
+        <div class="diagram">
+<svg viewBox="0 0 760 206" style="max-width:1140px;min-width:608px" xmlns="http://www.w3.org/2000/svg"><rect x="20" y="40" width="200" height="90" rx="10" fill="#e6f3ea" stroke="#3c8a5a" stroke-width="2.5"/><text x="120" y="64" font-size="16" fill="#3c8a5a" text-anchor="middle" font-weight="bold">PlayState</text><text x="120" y="92" font-size="14" fill="#1f3b52" text-anchor="middle" font-weight="bold" style="font-family:'Courier New',monospace">score = 17</text><text x="120" y="114" font-size="12.5" fill="#5b6b78" text-anchor="middle">owns its data</text><line x1="222" y1="85" x2="309.9" y2="85" stroke="#1f3b52" stroke-width="2.6" stroke-linecap="round"/><polygon points="318,85 309,89.5 309,80.5" fill="#1f3b52"/><text x="270" y="152" font-size="12.5" fill="#1f3b52" text-anchor="middle" font-weight="bold" style="font-family:'Courier New',monospace">game.change(GameOverState(17))</text><rect x="320" y="40" width="200" height="90" rx="10" fill="#fbe9e7" stroke="#b3261e" stroke-width="2.5"/><text x="420" y="64" font-size="16" fill="#b3261e" text-anchor="middle" font-weight="bold">GameOverState</text><text x="420" y="92" font-size="14" fill="#1f3b52" text-anchor="middle" font-weight="bold" style="font-family:'Courier New',monospace">score = 17</text><text x="420" y="114" font-size="12.5" fill="#5b6b78" text-anchor="middle">received in __init__</text><rect x="560" y="56" width="180" height="58" rx="8" fill="#fff" stroke="#9aa8b4" stroke-width="1.5" stroke-dasharray="5 3"/><text x="650" y="81.3" font-size="13" fill="#5b6b78" text-anchor="middle">PlayState is</text><text x="650" y="97.5" font-size="13" fill="#5b6b78" text-anchor="middle">discarded</text><line x1="522" y1="85" x2="547.9" y2="85" stroke="#5b6b78" stroke-width="2" stroke-linecap="round" stroke-dasharray="5 3"/><polygon points="556,85 547,89.5 547,80.5" fill="#5b6b78"/><text x="380" y="186" font-size="14" fill="#1f3b52" text-anchor="middle" font-weight="bold">Hand the data forward in the constructor. The old state can then disappear.</text></svg>
+            <div class="diagram-caption">Passing data across a transition. The next state is built with the values it needs, so no state has to reach into another one.</div>
+        </div>
+
+<h3>Part 6. Engines Call These Scenes</h3>
+<p>You will not usually write the state stack in an engine, because engines have built-in notions of the same thing. In Godot, a screen is a <strong>scene</strong>, and changing screens means loading a different scene. In Unity, it is a scene as well. The ideas are the same, only the machinery is supplied for you.</p>
+<table><tr><th>Idea</th><th>PyGame (this unit)</th><th>Godot</th><th>Unity</th></tr><tr><td>A screen is...</td><td>a State class</td><td>a scene (<code class="code-lesson-il">.tscn</code>)</td><td>a scene</td></tr><tr><td>Switch screens</td><td><code class="code-lesson-il">game.change(state)</code></td><td><code class="code-lesson-il">get_tree().change_scene_to_file(path)</code></td><td><code class="code-lesson-il">SceneManager.LoadScene(name)</code></td></tr><tr><td>Overlay such as pause</td><td><code class="code-lesson-il">push</code> and <code class="code-lesson-il">pop</code></td><td>pause the tree, show a pause scene</td><td>overlay a canvas, set <code class="code-lesson-il">Time.timeScale = 0</code></td></tr><tr><td>Pass data on</td><td>constructor argument</td><td>an autoload (global) node</td><td>a static or persistent object</td></tr></table>
+
+<h3>Unit 1 in One Picture</h3>
+<p>This is the end of the Fundamentals unit. Here is everything you have learned, stacked in the order a frame uses it. Keep this picture in mind when you review for Exam 1, and again when Godot's <code class="code-lesson-il">_process</code> appears in the next unit.</p>
+        <div class="diagram">
+<svg viewBox="0 0 760 372" style="max-width:1140px;min-width:608px" xmlns="http://www.w3.org/2000/svg"><rect x="10" y="10" width="740" height="52" rx="10" fill="#fff4d6" stroke="#b8860b" stroke-width="2.5"/><text x="380" y="32" font-size="15" fill="#b8860b" text-anchor="middle" font-weight="bold">GAME STATES</text><text x="380" y="52" font-size="13" fill="#1f3b52" text-anchor="middle">the current state decides what the frame below does</text><rect x="10" y="96" width="170" height="110" rx="12" fill="#eaf1f7" stroke="#2e5a80" stroke-width="2.5"/><text x="95" y="120" font-size="16" fill="#2e5a80" text-anchor="middle" font-weight="bold">INPUT</text><text x="95" y="146" font-size="12" fill="#1f3b52" text-anchor="middle" style="font-family:'Courier New',monospace">event.get()</text><text x="95" y="164" font-size="12" fill="#1f3b52" text-anchor="middle" style="font-family:'Courier New',monospace">get_pressed()</text><text x="95" y="238" font-size="12.5" fill="#2e5a80" text-anchor="middle" font-weight="bold">event polling</text><text x="95" y="222" font-size="11" fill="#5b6b78" text-anchor="middle">lesson:</text><rect x="197" y="96" width="170" height="110" rx="12" fill="#e6f3ea" stroke="#3c8a5a" stroke-width="2.5"/><text x="282" y="120" font-size="16" fill="#3c8a5a" text-anchor="middle" font-weight="bold">UPDATE</text><text x="282" y="146" font-size="12" fill="#1f3b52" text-anchor="middle" style="font-family:'Courier New',monospace">x += speed * dt</text><text x="282" y="164" font-size="12" fill="#1f3b52" text-anchor="middle" style="font-family:'Courier New',monospace">entity.update(dt)</text><text x="282" y="238" font-size="12.5" fill="#3c8a5a" text-anchor="middle" font-weight="bold">delta time</text><text x="282" y="254" font-size="12.5" fill="#3c8a5a" text-anchor="middle" font-weight="bold">entity lifecycle</text><text x="282" y="222" font-size="11" fill="#5b6b78" text-anchor="middle">lesson:</text><line x1="182" y1="150" x2="188.7" y2="150" stroke="#1f3b52" stroke-width="2.2" stroke-linecap="round"/><polygon points="195,150 188,153.5 188,146.5" fill="#1f3b52"/><rect x="384" y="96" width="170" height="110" rx="12" fill="#fbe9e7" stroke="#b3261e" stroke-width="2.5"/><text x="469" y="120" font-size="16" fill="#b3261e" text-anchor="middle" font-weight="bold">COLLIDE</text><text x="469" y="146" font-size="12" fill="#1f3b52" text-anchor="middle" style="font-family:'Courier New',monospace">colliderect()</text><text x="469" y="164" font-size="12" fill="#1f3b52" text-anchor="middle" style="font-family:'Courier New',monospace">groupcollide()</text><text x="469" y="238" font-size="12.5" fill="#b3261e" text-anchor="middle" font-weight="bold">AABB</text><text x="469" y="222" font-size="11" fill="#5b6b78" text-anchor="middle">lesson:</text><line x1="369" y1="150" x2="375.7" y2="150" stroke="#1f3b52" stroke-width="2.2" stroke-linecap="round"/><polygon points="382,150 375,153.5 375,146.5" fill="#1f3b52"/><rect x="571" y="96" width="170" height="110" rx="12" fill="#fbece3" stroke="#c0693f" stroke-width="2.5"/><text x="656" y="120" font-size="16" fill="#c0693f" text-anchor="middle" font-weight="bold">DRAW</text><text x="656" y="146" font-size="12" fill="#1f3b52" text-anchor="middle" style="font-family:'Courier New',monospace">fill, blit,</text><text x="656" y="164" font-size="12" fill="#1f3b52" text-anchor="middle" style="font-family:'Courier New',monospace">group.draw()</text><text x="656" y="238" font-size="12.5" fill="#c0693f" text-anchor="middle" font-weight="bold">rendering</text><text x="656" y="254" font-size="12.5" fill="#c0693f" text-anchor="middle" font-weight="bold">draw order</text><text x="656" y="222" font-size="11" fill="#5b6b78" text-anchor="middle">lesson:</text><line x1="556" y1="150" x2="562.7" y2="150" stroke="#1f3b52" stroke-width="2.2" stroke-linecap="round"/><polygon points="569,150 562,153.5 562,146.5" fill="#1f3b52"/><rect x="10" y="280" width="740" height="52" rx="10" fill="#f2f5f7" stroke="#5b6b78" stroke-width="2.5"/><text x="380" y="302" font-size="15" fill="#1f3b52" text-anchor="middle" font-weight="bold">THE MAIN LOOP + CLOCK</text><text x="380" y="322" font-size="13" fill="#1f3b52" text-anchor="middle">runs the whole row sixty times a second: tick, measure dt, repeat</text><text x="10" y="358" font-size="13" fill="#5b6b78" text-anchor="start">Underneath it all: pygame, SDL, and the operating system.</text></svg>
+            <div class="diagram-caption">The whole unit on one page. The loop paces the frame, states pick the behavior, and each frame flows from input to update to collisions to drawing.</div>
+        </div>
+<div class="note try"><strong>Check yourself</strong><p>1. What problem do separate state classes solve compared with an <code class="code-lesson-il">if state == ...</code> ladder?</p><p>2. Why does the pause state keep the play state in the stack instead of replacing it?</p><p>3. In the stack version, which state receives input, and which states are drawn?</p></div>
+<details><summary>Show suggested answers</summary><p>1. The ladder spreads one state's behavior across several places in the loop. State classes keep each state's events, update and draw together, so adding a state means adding a class.</p><p>2. So the play screen can still be drawn under the pause overlay, and it resumes exactly as it was when popped.</p><p>3. Only the top state gets input and updates. Every state in the stack is drawn, bottom to top.</p></details>
+
+<h3>Key Ideas</h3>
+<ul><li>Describe a game as <strong>states</strong> and <strong>transitions</strong> before coding.</li><li>Give each state its own class with <code class="code-lesson-il">handle_event</code>, <code class="code-lesson-il">update</code> and <code class="code-lesson-il">draw</code>.</li><li>A <code class="code-lesson-il">Game</code> object forwards each frame to the current state; the main loop never changes.</li><li>A <strong>stack</strong> lets a pause overlay sit on top of a frozen game.</li><li>Pass data to the next state through its constructor.</li><li>Engines call states <strong>scenes</strong> and supply the switching for you.</li></ul>
+    </body>
+</html>

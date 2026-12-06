@@ -1,162 +1,187 @@
 {
-  "id": "csc2710",
-  "pre": "CSC",
-  "num": "2710",
-  "short": "Game Dev I",
-  "full": "Game Development I",
-  "svg": "csc2710.svg",
-  "days": "MWF",
-  "time": "9:15am-10:20am",
-  "sem": "AY 2026-2027 Spring",
-  "place": "TBD",
-  "prereq": "csc1810",
-  "catalog": "Video games are serious work. Reaching far beyond the multibillion-dollar gaming industry, the lessons of video game development increasingly translate to disparate fields requiring simulation, training, and easy-to-use interfaces. This course introduces students to the game development and design process. Students will build games representative of a variety of genres. This is a project-based course.",
-  "goals": [
-    {
-      "num": 1,
-      "action": "Program",
-      "detail": "2D character movement and collision handling in Godot.",
-      "blooms" : 3
-    },
-    {
-      "num": 2,
-      "action": "Construct",
-      "detail": "modular combat mechanics using instanced scenes and signals in Godot.",
-      "blooms" : 6
-    },
-    {
-      "num": 3,
-      "action": "Compare",
-      "detail": "Godot's node hierarchy tree with commponent-based engine architectures.",
-      "blooms" : 4
-    },
-    {
-      "num": 4,
-      "action": "Build",
-      "detail": "a playable, multi-scene 2D game from intial logic to final deployment.",
-      "blooms" : 6
-    }
-  ],
-  "courseColor": "#ffd1a6",
-  "srcColor": {
-    "MSDOC": [
-      "#0078d4",
-      "#e8f0fe"
+    "id": "csc2710",
+    "pre": "CSC",
+    "num": "2710",
+    "short": "Game Dev I",
+    "full": "Game Development I",
+    "svg": "csc2710.svg",
+    "days": "MWF",
+    "time": "9:15am-10:20am",
+    "sem": "AY 2026-2027 Spring",
+    "place": "TBD",
+    "prereq": "csc1810",
+    "catalog": "Video games are serious work. Reaching far beyond the multibillion-dollar gaming industry, the lessons of video game development increasingly translate to disparate fields requiring simulation, training, and easy-to-use interfaces. This course introduces students to the game development and design process. Students will build games representative of a variety of genres. This is a project-based course.",
+    "goals": [
+        {
+            "num": 1,
+            "action": "Identify",
+            "detail": "the core building blocks of a game: the main loop, delta time, input polling, rendering, and the entity lifecycle (create, update, draw, destroy).",
+            "blooms": 1
+        },
+        {
+            "num": 2,
+            "action": "Explain",
+            "detail": "how game engines take over the main loop and object lifecycle, and how engine callbacks relate to a hand-written loop.",
+            "blooms": 2
+        },
+        {
+            "num": 3,
+            "action": "Implement",
+            "detail": "2D movement, collision handling, and state management in more than one game framework.",
+            "blooms": 3
+        },
+        {
+            "num": 4,
+            "action": "Analyze",
+            "detail": "how the same game feature is structured in a hand-rolled loop, a node-tree architecture, and a component-based architecture.",
+            "blooms": 4
+        },
+        {
+            "num": 5,
+            "action": "Evaluate",
+            "detail": "trade-offs between engines and architectural patterns (coupling, reusability, iteration speed, performance) to justify a technical choice for a given game.",
+            "blooms": 5
+        },
+        {
+            "num": 6,
+            "action": "Design",
+            "detail": "and deploy a playable, multi-scene 2D game using an engine and architecture chosen and justified by the student.",
+            "blooms": 6
+        }
     ],
-    "CPP": [
-      "#2d4a22",
-      "#a3d977"
-    ]
-  },
-  "schedule": [
-    {
-      "theme": "Foundation",
-      "trs": [
-        {
-          "Godot setup" : "",
-          "Nodes" : "",
-          "GDScript" : "",
-          "User input and movement" : ""
-        },
-        {
-          "Tilemaps" : "",
-          "Collisions" : ""
-        },
-        {
-          "Sprite sheets" : "",
-          "AnimationPlayer node" : ""
-        },
-        {
-          "Godot signals" : "",
-          "Scene changing" : ""
-        },
-        {
-          "Flex" : "",
-          "Review" : "",
-          "Exam 1" : ""
-        }
-      ]
+    "courseColor": "#ffd1a6",
+    "srcColor": {
+        "MSDOC": [
+            "#0078d4",
+            "#e8f0fe"
+        ],
+        "CPP": [
+            "#2d4a22",
+            "#a3d977"
+        ]
     },
-    {
-      "theme": "Expansion",
-      "trs": [
+    "schedule": [
         {
-          "BREAK": ""
+            "theme": "Fundamentals",
+            "trs": [
+                {
+                    "Game Engine Landscape": "csc2710/engine_landscape.html",
+                    "Game Development Concepts Survey": "csc2710/concepts_survey.html",
+                    "PyGame setup": "csc2710/pygame_setup.html",
+                    "The main game loop": "csc2710/main_loop.html"
+                },
+                {
+                    "Delta time and frame rate": "csc2710/delta_time.html",
+                    "Event polling and input": "csc2710/input_events.html",
+                    "Rendering and draw order": "csc2710/rendering.html"
+                },
+                {
+                    "Entity lifecycle: create, update, draw, destroy": "csc2710/entity_lifecycle.html",
+                    "Sprite groups": "csc2710/sprite_groups.html",
+                    "AABB collisions": "csc2710/aabb_collisions.html",
+                    "Game states": "csc2710/game_states.html"
+                },
+                {
+                    "Flex": "",
+                    "Review": "",
+                    "Exam 1": ""
+                }
+            ]
         },
         {
-          "Hitboxes" : "",
-          "Instancing" : ""
+            "theme": "Engines",
+            "trs": [
+                {
+                    "Godot setup": "",
+                    "Nodes and scenes": "",
+                    "GDScript": "",
+                    "_process vs the hand-written loop": ""
+                },
+                {
+                    "User input and movement": "",
+                    "Tilemaps": "",
+                    "Collisions": ""
+                },
+                {
+                    "Sprite sheets": "",
+                    "AnimationPlayer node": "",
+                    "Godot signals": ""
+                },
+                {
+                    "BREAK": ""
+                },
+                {
+                    "Instancing": "",
+                    "Hitboxes": "",
+                    "Hurtboxes": "",
+                    "Health systems": ""
+                },
+                {
+                    "HUD": "",
+                    "AI routing": "",
+                    "Scene changing": ""
+                },
+                {
+                    "Flex": "",
+                    "Review": "",
+                    "Exam 2": ""
+                }
+            ]
         },
         {
-          "Variables" : "",
-          "HUD" : ""
-        },
-        {
-          "AI routing" : ""
-        },
-        {
-          "Hurtboxes" : "",
-          "Health systems" : ""
-        },
-        {
-          "Flex" : "",
-          "Review" : "",
-          "Exam 2" : ""
+            "theme": "Portability",
+            "trs": [
+                {
+                    "Prowl setup": "",
+                    "Nodes vs GameObjects": "",
+                    "Nodes vs components": ""
+                },
+                {
+                    "extends vs public class": "",
+                    "_process vs void Update()": "",
+                    "_physics_process vs void FixedUpdate()": ""
+                },
+                {
+                    "CharacterBody2D vs RigidBody2D": "",
+                    "User input": "",
+                    "Porting a Godot mechanic": ""
+                },
+                {
+                    "signals vs Prowl Actions": "",
+                    "CanvasLayer vs Canvas": "",
+                    "Engine trade-offs": ""
+                },
+                {
+                    "Flex": "",
+                    "Review": "",
+                    "Exam 3": ""
+                }
+            ]
         }
-      ]
-    },
-    {
-      "theme": "Conversion",
-      "trs": [
+    ],
+    "assess": [
         {
-          "Nodes vs objects" : "",
-          "Nodes vs components" : ""
+            "name": "Exams",
+            "type": "exam",
+            "description": "In class, sit-down, paper exam. No notes or resources outside of a pencil and eraser. Covers all three modules of the course.",
+            "percentage": "60",
+            "colorbg": "#7cbf8e",
+            "colorfont": "#1f1f1f"
         },
         {
-          "extends vs public class" : "",
-          "_process vs void Update()" : "",
-          "_physics_process vs void FixedUpdate()" : ""
-        },
-        {
-          "CharacterBody2D vs RigidBody2D" : "",
-          "User input" : ""
-        },
-        {
-          "signals vs UnityEvents" : "",
-          "CanvasLayer vs Canvas" : ""
-        },
-        {
-          "Flex" : "",
-          "Review" : "",
-          "Exam 3" : ""
+            "name": "Quizzes",
+            "type": "quiz",
+            "description": "A short in-class quiz each week on the prior week's reading and concepts.",
+            "percentage": "40"
         }
-      ]
-    }
-  ],
-  "assess": [
-    {
-        "name": "Exams",
-        "type": "exam",
-        "description": "In class, sit-down, paper exam. No notes or resources outside of a pencil and eraser. Covers all three modules of the course.",
-        "percentage": "60",
-        "colorbg": "#7cbf8e",
-        "colorfont": "#1f1f1f"
+    ],
+    "instructions": {
+        "Presentation 1": "Here is an <b>HTML-syntax</b> string",
+        "Presentation 2": "Here is an <b>HTML-syntax</b> string",
+        "Presentation 3": "Here is an <b>HTML-syntax</b> string",
+        "Progress reports": "Here is an <b>HTML-syntax</b> string"
     },
-    {
-      "name": "Quizzes",
-      "type": "quiz",
-      "description": "A short in-class quiz each week on the prior week's reading and concepts.",
-      "percentage": "40"
-    }
-  ],
-  "instructions": {
-    "Presentation 1": "Here is an <b>HTML-syntax</b> string",
-    "Presentation 2": "Here is an <b>HTML-syntax</b> string",
-    "Presentation 3": "Here is an <b>HTML-syntax</b> string",
-    "Progress reports": "Here is an <b>HTML-syntax</b> string"
-  },
-  "materials": "Laptop, writing utensils, paper",
-  "credits": "4",
-  "files" : [
-  ]
+    "materials": "Laptop, writing utensils, paper",
+    "credits": "4",
+    "files": []
 }

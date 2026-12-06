@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8">
+        <title>CSC/EGR 4110</title>
+        <link rel="stylesheet" href="../../styles/lessons_shared.css">
+        <link rel="stylesheet" href="../../styles/lessons_bars.css">
+        <style>
+            .diagram svg text { font-family: Arial, Helvetica, sans-serif; }
+            .diagram { overflow-x: auto; }
+            .diagram-caption { font-size: 0.95em; line-height: 1.5; }
+            details { margin: 10px 0; }
+            details > summary { cursor: pointer; font-weight: bold; padding: 4px 0; }
+        </style>
+    </head>
+
+    <body>
+        <p>This lesson covers agreeing about things that several robots share. You publish shared state as retained messages with one writer per fact, build a lock that lets only one robot at a time use a shared actuator, and wire in a class emergency stop that fails safe: a robot that hears nothing assumes the worst and stops.</p>
+        <p><strong>SAM lens.</strong> A lock and an e-stop are Memory and Decider rules that live <em>between</em> robots. They exist so that every robot can stay simple: each one asks &ldquo;may I?&rdquo; and obeys the answer, and the team stays safe.</p>
+
+<p>One robot can do anything it likes with its own motor. Two robots sharing one turntable, one dock, one speaker or one stretch of floor cannot. The rules in this lesson are how a classroom of independent boards avoids two of them acting on the same thing at once, and how one person with a button can stop them all.</p>
+<h3>Part 1. Shared State on Topics</h3>
+<p>The broker already gives you a shared blackboard: a <strong>retained</strong> message is a fact that stays on a topic until someone replaces it, and any robot that connects later receives it immediately. Two rules keep the blackboard honest.</p>
+<ul>
+<li><strong>One writer per fact.</strong> Each fact has exactly one topic and exactly one node allowed to write it (the access list enforces this). Two writers of the same topic will overwrite each other.</li>
+<li><strong>Facts are state, not events.</strong> Publish what <em>is</em> (&ldquo;dock: busy, owner amy&rdquo;), not what <em>happened</em>. A reader who arrives late still gets the right answer.</li>
+</ul>
+<p>A lock is a shared fact whose meaning is &ldquo;who may use this?&rdquo; The difficulty is that it is the one fact several nodes want to write at the same moment.</p>
+<h3>Part 2. A Lock Without a Boss</h3>
+<p>A classroom does not need a manager program. The lock below uses only retained messages and one agreed rule. Everyone writes <em>only in their own slot</em>, so the one-writer rule holds, and everyone reads all the slots.</p>
+<ol>
+<li>A robot that wants the dock publishes <span class="code-lesson-il">{"s": "WANT"}</span> to <span class="code-lesson-il">class/lock/dock/&lt;its name&gt;</span>.</li>
+<li>It waits a <strong>settling time</strong> (1.5 s), long enough for every other claim to arrive.</li>
+<li>It then reads all the slots. If any other robot already says <span class="code-lesson-il">HELD</span>, it has lost. If not, the claimant with the <strong>lowest name</strong> wins. Every robot computes the same answer from the same messages, so they agree without talking.</li>
+<li>The winner publishes <span class="code-lesson-il">HELD</span> and repeats it every second. A slot not refreshed for 3 s is <strong>stale</strong> and is ignored, so a holder that crashes or loses Wi-Fi cannot keep the dock forever.</li>
+<li>To release, the holder clears its slot (an empty retained message).</li>
+</ol>
+        <div class="diagram">
+<svg viewBox="0 0 760 270" style="max-width:1140px;min-width:560px" xmlns="http://www.w3.org/2000/svg"><rect x="20" y="30" width="150" height="60" rx="8" fill="#fff4d6" stroke="#b8860b" stroke-width="2"/><text x="95" y="55" font-size="15" fill="#1f3b52" text-anchor="middle">amy</text><text x="95" y="75" font-size="15" fill="#1f3b52" text-anchor="middle">WANT</text><rect x="20" y="110" width="150" height="60" rx="8" fill="#fff4d6" stroke="#b8860b" stroke-width="2"/><text x="95" y="135" font-size="15" fill="#1f3b52" text-anchor="middle">bob</text><text x="95" y="155" font-size="15" fill="#1f3b52" text-anchor="middle">WANT</text><rect x="20" y="190" width="150" height="60" rx="8" fill="#eaf1f7" stroke="#2e5a80" stroke-width="2"/><text x="95" y="215" font-size="15" fill="#1f3b52" text-anchor="middle">cy</text><text x="95" y="235" font-size="15" fill="#1f3b52" text-anchor="middle">idle</text><rect x="300" y="90" width="170" height="90" rx="8" fill="#fbece3" stroke="#c0693f" stroke-width="2"/><text x="385" y="130" font-size="15" fill="#1f3b52" text-anchor="middle">class/lock/dock/#</text><text x="385" y="150" font-size="15" fill="#1f3b52" text-anchor="middle">one slot each</text><rect x="590" y="90" width="150" height="90" rx="8" fill="#e6f3ea" stroke="#3c8a5a" stroke-width="2"/><text x="665" y="120" font-size="15" fill="#1f3b52" text-anchor="middle">after 1.5 s</text><text x="665" y="140" font-size="15" fill="#1f3b52" text-anchor="middle">amy: HELD</text><text x="665" y="160" font-size="15" fill="#1f3b52" text-anchor="middle">bob: FREE</text><line x1="170" y1="60" x2="291.711" y2="111.493" stroke="#1f3b52" stroke-width="2.2" stroke-linecap="round"/><polygon points="300,115 289.763,116.098 293.659,106.888" fill="#1f3b52"/><line x1="170" y1="140" x2="291.007" y2="135.346" stroke="#1f3b52" stroke-width="2.2" stroke-linecap="round"/><polygon points="300,135 291.199,140.342 290.814,130.35" fill="#1f3b52"/><line x1="470" y1="135" x2="581" y2="135" stroke="#1f3b52" stroke-width="2.2" stroke-linecap="round"/><polygon points="590,135 581,140 581,130" fill="#1f3b52"/><text x="530" y="127" font-size="13.5" fill="#5b6b78" text-anchor="middle">lowest name wins</text></svg>
+            <div class="diagram-caption">Two robots claim at once. Both read the same slots after the settling time, both compute the same winner, and no message ever says who must lose.</div>
+        </div>
+<div class="code-block" data-lang="micropython">
+<div class="code-block-header">
+<span class="code-block-filename">lock.py</span>
+<span class="code-block-lang">MicroPython</span>
+</div>
+<span class="code-lesson-bl"># lock.py: a shared flag with one owner: claim it, hold it, give it back
+import json
+from time import ticks_ms, ticks_diff
+
+class Lock:
+    def __init__(self, h, res, me, settle_ms=1500, stale_ms=3000, beat_ms=1000):
+        self.h, self.me = h, me
+        self.base = "class/lock/%s/" % res
+        self.settle, self.stale, self.beat = settle_ms, stale_ms, beat_ms
+        self.seen = {}
+        self.state = "FREE"
+        self.t_claim = 0
+        self.t_beat = 0
+        h.on(self.base + "+", self._on)
+
+    def _on(self, topic, payload):
+        who = topic.rsplit("/", 1)[-1]
+        try:
+            s = json.loads(payload)["s"]
+        except (ValueError, KeyError, TypeError):
+            self.seen.pop(who, None)
+            return
+        self.seen[who] = (ticks_ms(), s)
+
+    def _live(self, now):
+        return sorted(w for w, (t, s) in self.seen.items() if ticks_diff(now, t) &lt; self.stale)
+
+    def _say(self):
+        self.h.send(self.base + self.me, {"s": self.state}, retain=True)
+        self.t_beat = ticks_ms()
+
+    def _clear(self):
+        if self.h.client:
+            try:
+                self.h.client.publish((self.base + self.me).encode(), b"", retain=True)
+            except OSError:
+                pass
+
+    def want(self):
+        if self.state == "FREE":
+            self.state = "WANT"
+            self.t_claim = ticks_ms()
+            self._say()
+
+    def release(self):
+        if self.state != "FREE":
+            self.state = "FREE"
+            self._clear()
+
+    def tick(self, now):
+        if self.state == "WANT" and ticks_diff(now, self.t_claim) &gt;= self.settle:
+            live = self._live(now)
+            holder = [w for w in live if w != self.me and self.seen[w][1] == "HELD"]
+            if not holder and live and live[0] == self.me:
+                self.state = "HELD"
+                self._say()
+            else:
+                self.release()
+        elif self.state != "FREE" and ticks_diff(now, self.t_beat) &gt;= self.beat:
+            self._say()
+</span>
+</div>
+<p>The access list for the lock topics lets everyone write only their own slot, using the same pattern trick as the lab subtree:</p>
+<div class="code-block" data-lang="conf">
+<div class="code-block-header">
+<span class="code-block-filename">acl (added by the instructor)</span>
+<span class="code-block-lang">Config</span>
+</div>
+<span class="code-lesson-bl">pattern readwrite class/lock/+/%u
+pattern read class/lock/#
+pattern read class/estop
+</span>
+</div>
+<p>The lock is not perfect, and it is worth knowing how. If two claims arrive more than the settling time apart, the second claimant sees the first one <span class="code-lesson-il">HELD</span> and loses, which is correct. If the network delays a claim by more than the settling time, two robots can both believe they won. The settling time is therefore a <em>budget</em>: it must be longer than the worst message delay you measured in the Validation lesson, and you will test it with a drill in Lab 10.</p>
+<h3>Part 3. The Emergency Stop</h3>
+<p>One topic, <span class="code-lesson-il">class/estop</span>, belongs to the instructor. The instructor&rsquo;s script publishes <span class="code-lesson-il">{"stop": false}</span> every second as a heartbeat, and <span class="code-lesson-il">{"stop": true}</span> when the button is pressed. Every robot follows four rules.</p>
+<ol>
+<li><strong>Stop first, think later.</strong> The check for the stop comes <em>before</em> everything else in the main loop, and it turns every output off.</li>
+<li><strong>Silence means stop.</strong> If no heartbeat has arrived for 3 s, the robot behaves as if stop were true. A broken broker, a dropped Wi-Fi link and a dead instructor script all end the same safe way.</li>
+<li><strong>Start stopped.</strong> A robot that has just booted assumes the stop is on until the first heartbeat says otherwise.</li>
+<li><strong>Release locks on the way out.</strong> A stopped robot gives back what it holds, so that stopping does not leave the dock claimed.</li>
+</ol>
+<div class="code-block" data-lang="micropython">
+<div class="code-block-header">
+<span class="code-block-filename">estop.py</span>
+<span class="code-block-lang">MicroPython</span>
+</div>
+<span class="code-lesson-bl"># estop.py: the class emergency stop, fail-safe by silence
+import json
+from time import ticks_ms, ticks_diff
+
+class Estop:
+    def __init__(self, h, topic="class/estop", stale_ms=3000):
+        self.stale = stale_ms
+        self.stop = True
+        self.heard = ticks_ms()
+        h.on(topic, self._on)
+
+    def _on(self, topic, payload):
+        try:
+            self.stop = bool(json.loads(payload)["stop"])
+            self.heard = ticks_ms()
+        except (ValueError, KeyError, TypeError):
+            self.stop = True
+
+    def stopped(self, now):
+        return self.stop or ticks_diff(now, self.heard) &gt; self.stale
+</span>
+</div>
+<div class="code-block" data-lang="shell">
+<div class="code-block-header">
+<span class="code-block-filename">estop_hb.sh</span>
+<span class="code-block-lang">Shell</span>
+</div>
+<span class="code-lesson-bl"># on the Pi: the instructor's heartbeat (run it in its own terminal)
+while true; do
+  mosquitto_pub -h localhost -u USER -P PASSWORD -t class/estop -m '{"v":1,"seq":0,"t":0,"stop":false}'
+  sleep 1
+done
+
+# the stop button: send this once, then stop the heartbeat loop
+mosquitto_pub -h localhost -u USER -P PASSWORD -t class/estop -r -m '{"v":1,"seq":0,"t":0,"stop":true}'
+</span>
+</div>
+<p>A subtle point: the stop message is <em>retained</em>, so a robot that reboots during a stop still learns about it. The heartbeat is not retained, because a retained heartbeat would keep saying &ldquo;all clear&rdquo; after the instructor&rsquo;s script died. To resume, publish <span class="code-lesson-il">stop: false</span> retained and restart the heartbeat.</p>
+<h3>Part 4. Measure the Safety Path</h3>
+<p>A safety feature you have not timed is a hope. Two numbers describe this one.</p>
+<ul>
+<li><strong>Stop time</strong>: from the press of the button to the last output going off. It is the network delay plus at most one loop pass of the slowest robot. If a loop takes 100 ms and the network 20 ms, the stop is done in about 120 ms.</li>
+<li><strong>Takeover time</strong>: from the moment a holder dies to the moment another robot may take the lock. It is about the stale time (3 s) plus the settling time (1.5 s), so about 4.5 s. A shorter stale time recovers faster but risks calling a slow holder dead.</li>
+</ul>
+<p>Write both on your lab report. If a requirement says the class must stop within one second, you can now check it.</p>
+
+                <h3>Exercises</h3>
+        <p>Optional practice, in three tiers. Nothing here is collected or graded. Do each on paper or on your own board first, and only then open its solution below. Many problems have more than one correct answer; if yours behaves the same way, it is right even if it looks different.</p>
+        <h4>Warm Up</h4>
+        <p><strong>Exercise 1: Who Wins.</strong> Robots <em>kim</em>, <em>amy</em> and <em>bob</em> all publish WANT within 100 ms of each other. After the settling time, what does each one decide, and why do they all agree?</p>
+        <h4>Intermediate</h4>
+        <p><strong>Exercise 2: The Dead Holder.</strong> Amy holds the dock and her Wi-Fi drops. The stale time is 3 s and the settling time 1.5 s. Bob presses his button at the moment Amy goes silent. When can Bob be HELD at the earliest?</p>
+        <h4>Advanced</h4>
+        <p><strong>Exercise 3: Budget the Stop.</strong> The class must stop in under 1 s. A robot&rsquo;s main loop takes 150 ms in the worst case, and measured network delay is up to 300 ms. Is the design safe, and what would you change if not?</p>
+
+        <h3>Solutions</h3>
+        <p>Give each exercise an honest try before opening its solution.</p>
+        <h4>Warm Up</h4>
+        <details>
+        <summary>Exercise 1: Who Wins</summary>
+<p>Each reads the same three WANT slots and nobody is HELD. The lowest name is <strong>amy</strong>, so amy decides HELD and bob and kim decide they lost and clear their slots. They agree because the winner is computed from the shared messages by a rule, not negotiated.</p>
+        </details>
+        <h4>Intermediate</h4>
+        <details>
+        <summary>Exercise 2: The Dead Holder</summary>
+<p>Bob sees Amy&rsquo;s last HELD message go stale 3 s after it stopped arriving, and his own settling time runs 1.5 s from his claim. Because he claimed at the moment she went silent, the settling time ends first and he must still wait for the stale time: the earliest is <strong>about 3 s</strong> after Amy went silent, and he should not trust a shorter wait. If he claimed earlier, his settling time would end while Amy still looked alive and he would lose, then have to claim again.</p>
+        </details>
+        <h4>Advanced</h4>
+        <details>
+        <summary>Exercise 3: Budget the Stop</summary>
+<p>Worst case 300 + 150 = 450 ms, under 1 s, so the design meets the requirement with margin. If the network delay were larger, shorten the loop, drop the stale time check to a smaller number, or add a second path such as a local hardware stop button.</p>
+        </details>
+
+        <h3>Paper Practice</h3>
+        <p>Short problems for pencil and paper, in three levels: <em>Recall</em> (definitions and facts), <em>Apply</em> (calculations and traces) and <em>Analyze and Design</em> (explain, debug, choose, design). None needs a board or a computer. Answers follow the problems; try each one first.</p>
+        <h4>Recall</h4>
+        <p><strong>P1. One Writer.</strong> State the one-writer rule and why the lock slots follow it.</p>
+        <p><strong>P2. Retained or Not.</strong> Which of the claim slot, the stop message and the stop heartbeat are retained, and why?</p>
+        <h4>Apply</h4>
+        <p><strong>P3. Stale Time.</strong> Holders send HELD every 1 s and the stale time is 3 s. How many consecutive heartbeats can be lost before a live holder is called dead?</p>
+        <p><strong>P4. Takeover.</strong> Stale 3 s, settling 1.5 s. What is the longest time after a holder dies until the dock is usable again?</p>
+        <h4>Analyze and Design</h4>
+        <p><strong>P5. Why Silence.</strong> Why does the e-stop treat a missing heartbeat as stop, when a missing sensor message in Lab 9 was treated as &ldquo;nothing near&rdquo;?</p>
+        <p><strong>P6. Race.</strong> Give a situation where two robots could both believe they hold the lock, and one change that makes it less likely.</p>
+
+        <h3>Paper Practice: Answers</h3>
+        <h4>Recall</h4>
+        <details>
+        <summary>P1. One Writer</summary>
+<p>Each fact has exactly one node allowed to write its topic. Each robot writes only its own slot, so no two writers ever overwrite each other.</p>
+        </details>
+        <details>
+        <summary>P2. Retained or Not</summary>
+<p>The claim slot is retained so a late joiner sees who holds the dock. The stop message is retained so a rebooted robot still learns of the stop. The heartbeat is not retained, because a retained copy would keep saying all clear after the sender died.</p>
+        </details>
+        <h4>Apply</h4>
+        <details>
+        <summary>P3. Stale Time</summary>
+<p>It is called dead after 3 s with nothing, so at most <strong>two</strong> heartbeats can be lost safely; the third missing one pushes it past the limit.</p>
+        </details>
+        <details>
+        <summary>P4. Takeover</summary>
+<p>About 3 s of staleness plus 1.5 s settling: <strong>4.5 s</strong>.</p>
+        </details>
+        <h4>Analyze and Design</h4>
+        <details>
+        <summary>P5. Why Silence</summary>
+<p>The two failures have different costs. A missed range reading leaves the actuator off, which is the safe state. A missed stop heartbeat could mean the stop button was pressed and the message lost, so the only safe reading is that stop is on.</p>
+        </details>
+        <details>
+        <summary>P6. Race</summary>
+<p>A claim delayed on the network by more than the settling time: both robots read before the other&rsquo;s claim arrives. Lengthen the settling time beyond the measured worst message delay, or add a rule that a holder yields if it later sees a lower HELD.</p>
+        </details>
+
+        <h3>Checkpoint</h3>
+        <p>Before moving on, make sure you can:</p>
+        <ol>
+            <li>Publish shared state as retained messages with one writer per fact.</li>
+            <li>Explain how the lock decides a winner and how it recovers from a dead holder.</li>
+            <li>Write a main loop that checks the e-stop first, and fails safe on silence.</li>
+            <li>Measure the stop time and the takeover time and compare them with a requirement.</li>
+        </ol>
+
+    </body>
+</html>

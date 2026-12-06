@@ -4,6 +4,7 @@
         <meta charset="UTF-8">
         <title>CSC/EGR 4110</title>
         <link rel="stylesheet" href="../../styles/lessons_shared.css">
+        <link rel="stylesheet" href="../../styles/lessons_bars.css">
         <style>
             .diagram svg text { font-family: Arial, Helvetica, sans-serif; }
             .diagram { overflow-x: auto; }
@@ -250,7 +251,7 @@ print(check(STOPPED, {"why": "deadman"}))  # (True, '')
         </details>
         <details>
         <summary>P12. Write a Contract</summary>
-<p>Topic <span class="code-lesson-il">lab/&lt;user&gt;/evt/ident</span>, published by a Watcher. Fields: <span class="code-lesson-il">label</span> (str, one of red, green, blue), <span class="code-lesson-il">conf</span> (float, 0.0 to 1.0), plus the envelope. Sent on each verdict, at most about 2 per second, not retained. Silence: no new verdict means the last one ages; the world model treats identifications older than 10 s as stale.</p>
+<p>Topic <span class="code-lesson-il">lab/&lt;user&gt;/evt/ident</span>, published by a Watcher. Fields: <span class="code-lesson-il">label</span> (str, one of red, green, blue), <span class="code-lesson-il">conf</span> (float, 0.0 to 1.0), plus the envelope. Sent on each verdict, at most about 2 per second, not retained. Silence: no new verdict means the last one ages; a receiver treats identifications older than 10 s as stale.</p>
         </details>
 
         <h3>Checkpoint</h3>

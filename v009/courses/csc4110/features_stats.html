@@ -4,6 +4,7 @@
         <meta charset="UTF-8">
         <title>CSC/EGR 4110</title>
         <link rel="stylesheet" href="../../styles/lessons_shared.css">
+        <link rel="stylesheet" href="../../styles/lessons_bars.css">
         <style>
             .diagram svg text { font-family: Arial, Helvetica, sans-serif; }
             .diagram { overflow-x: auto; }
@@ -135,7 +136,7 @@ class Anomaly:
 <ul>
 <li><strong>Warm-up.</strong> The first samples give no estimate of the spread. The class waits <span class="code-lesson-il">warmup</span> samples, and has a <span class="code-lesson-il">floor</span> so that a perfectly steady signal (variance 0) does not flag every rounding step.</li>
 <li><strong>Features of a feature.</strong> Anomalies are events: publish them to <span class="code-lesson-il">evt/…</span> (rare, with the value and the time), not to <span class="code-lesson-il">tele</span>. The hub’s log of events then answers “when was the signal odd?”.</li>
-<li><strong>Learn on the robot, check on the bench.</strong> Replay a recorded signal through the detector offline (the TinyML training lesson shows how to record one) and choose <em>k</em> from data, not from hope.</li>
+<li><strong>Learn on the robot, check on the bench.</strong> Replay a recorded signal through the detector offline (Lab 8 shows how to log one) and choose <em>k</em> from data, not from hope.</li>
 </ul>
 
                 <h3>Exercises</h3>

@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8">
+        <title>CSC/EGR 4110</title>
+        <link rel="stylesheet" href="../../styles/lessons_shared.css">
+        <link rel="stylesheet" href="../../styles/lessons_bars.css">
+        <style>
+            .diagram svg text { font-family: Arial, Helvetica, sans-serif; }
+            .diagram { overflow-x: auto; }
+            .diagram-caption { font-size: 0.95em; line-height: 1.5; }
+            details { margin: 10px 0; }
+            details > summary { cursor: pointer; font-weight: bold; padding: 4px 0; }
+        </style>
+    </head>
+
+    <body>
+        <p>This lesson covers turning raw signals into facts. You build a synthetic sensor: a few lines of code that watch a window of ordinary readings and report a high-level state such as still, active or tamper. You add hysteresis and a debounce so the state does not flicker, publish only the changes, and choose the thresholds from measured data instead of guessing.</p>
+        <p><strong>SAM lens.</strong> A synthetic sensor is a Perceptor stage followed by a small piece of Memory: features of a window go in, a state with a history comes out, and the Decider upstream never sees a raw number.</p>
+
+<p>A thermistor reports a voltage, an accelerometer reports three numbers twenty times a second, a light sensor reports a count. None of these is what a person asks. People ask <em>is the box being carried? is the room occupied? did someone open the lid?</em> A <strong>synthetic sensor</strong> (also called a virtual sensor) answers such a question by combining one or more real sensors with a little arithmetic. There is no extra hardware: the new sensor is a program.</p>
+<h3>Part 1. From Signals to Facts</h3>
+<p>Every synthetic sensor has the same four steps, and each one is a tool you already have.</p>
+<ol>
+<li><strong>Sample.</strong> Read the real sensor at a steady rate (the Sampling lesson).</li>
+<li><strong>Window.</strong> Keep the last N samples and compute features: mean, standard deviation, slope (the Features and windows lesson).</li>
+<li><strong>Rule.</strong> Compare a feature with a threshold to decide which state the world is in.</li>
+<li><strong>Report.</strong> Publish the state when it changes, not every sample.</li>
+</ol>
+<p>The table shows three examples. Notice that the raw sensor is almost never the feature you want: the average of an accelerometer is gravity, but its <em>spread</em> tells you whether the board is being moved.</p>
+        <div class="diagram">
+<svg viewBox="0 0 760 250" style="max-width:1140px;min-width:560px" xmlns="http://www.w3.org/2000/svg"><rect x="20" y="90" width="150" height="70" rx="8" fill="#eaf1f7" stroke="#2e5a80" stroke-width="2"/><text x="95" y="120" font-size="15" fill="#1f3b52" text-anchor="middle">Real sensor</text><text x="95" y="140" font-size="15" fill="#1f3b52" text-anchor="middle">20 samples / s</text><rect x="230" y="90" width="150" height="70" rx="8" fill="#fbece3" stroke="#c0693f" stroke-width="2"/><text x="305" y="120" font-size="15" fill="#1f3b52" text-anchor="middle">Window</text><text x="305" y="140" font-size="15" fill="#1f3b52" text-anchor="middle">mean, std, slope</text><rect x="440" y="90" width="150" height="70" rx="8" fill="#fff4d6" stroke="#b8860b" stroke-width="2"/><text x="515" y="120" font-size="15" fill="#1f3b52" text-anchor="middle">Rule</text><text x="515" y="140" font-size="15" fill="#1f3b52" text-anchor="middle">thresholds + hold</text><rect x="650" y="90" width="100" height="70" rx="8" fill="#e6f3ea" stroke="#3c8a5a" stroke-width="2"/><text x="700" y="120" font-size="15" fill="#1f3b52" text-anchor="middle">State</text><text x="700" y="140" font-size="15" fill="#1f3b52" text-anchor="middle">still / active</text><line x1="170" y1="125" x2="221" y2="125" stroke="#1f3b52" stroke-width="2.2" stroke-linecap="round"/><polygon points="230,125 221,130 221,120" fill="#1f3b52"/><line x1="380" y1="125" x2="431" y2="125" stroke="#1f3b52" stroke-width="2.2" stroke-linecap="round"/><polygon points="440,125 431,130 431,120" fill="#1f3b52"/><line x1="590" y1="125" x2="641" y2="125" stroke="#1f3b52" stroke-width="2.2" stroke-linecap="round"/><polygon points="650,125 641,130 641,120" fill="#1f3b52"/><text x="380" y="40" font-size="15" fill="#5b6b78" text-anchor="middle">numbers in, a fact out</text><text x="380" y="215" font-size="14" fill="#5b6b78" text-anchor="middle">only a change of state leaves the node as a message</text></svg>
+            <div class="diagram-caption">The synthetic sensor pipeline. Everything to the left of the State box stays on the Pico.</div>
+        </div>
+<table>
+<tr><th>Question</th><th>Raw signals</th><th>Feature</th><th>States</th></tr>
+<tr><td>Is the box being handled?</td><td>IMU acceleration</td><td>standard deviation of the magnitude</td><td>still, active, tamper</td></tr>
+<tr><td>Is the room occupied?</td><td>distance to the door</td><td>how often the reading drops below 100 cm</td><td>empty, occupied</td></tr>
+<tr><td>Is it getting hot too fast?</td><td>thermistor</td><td>slope over 30 s</td><td>normal, rising, alarm</td></tr>
+</table>
+<h3>Part 2. Thresholds, Hysteresis and Holding</h3>
+<p>The simplest rule is one threshold: active when the standard deviation is above 0.08, still otherwise. It fails the first time a reading sits near 0.08, because noise pushes it back and forth across the line and the state flickers. Two fixes together make a rule you can trust.</p>
+<p><strong>Hysteresis</strong> uses two thresholds. The state becomes <em>active</em> above the <em>on</em> level and returns to <em>still</em> only below a lower <em>off</em> level. Between them the state does not change, so noise inside the band has no effect.</p>
+<p><strong>Holding</strong> (a debounce) asks for a change to be wanted several windows in a row before it is accepted. A single odd window, such as the bump of putting a board down, is ignored.</p>
+<p>The class below implements both for the IMU example. It uses the <span class="code-lesson-il">Window</span> class from the Features and windows lesson.</p>
+<div class="code-block" data-lang="micropython">
+<div class="code-block-header">
+<span class="code-block-filename">synth.py</span>
+<span class="code-block-lang">MicroPython</span>
+</div>
+<span class="code-lesson-bl"># synth.py: a synthetic sensor: IMU motion energy -&gt; "still", "active" or "tamper"
+from window import Window
+
+class Motion:
+    def __init__(self, n=10, on=0.08, off=0.04, tamper=0.6, hold=3):
+        self.w = Window(n)
+        self.on, self.off, self.tamper, self.hold = on, off, tamper, hold
+        self.state = "still"
+        self.pending = None
+        self.votes = 0
+        self.std = 0.0
+
+    def update(self, ax, ay, az):
+        self.w.add((ax * ax + ay * ay + az * az) ** 0.5)
+        f = self.w.features()
+        if f is None:
+            return self.state, False
+        s = self.std = f["std"]
+        want = self.state
+        if s &gt;= self.tamper:
+            want = "tamper"
+        elif self.state == "still" and s &gt;= self.on:
+            want = "active"
+        elif self.state == "active" and s &lt; self.off:
+            want = "still"
+        elif self.state == "tamper" and s &lt; self.tamper / 2:
+            want = "active"
+        if want == self.state:
+            self.pending, self.votes = None, 0
+            return self.state, False
+        if want == self.pending:
+            self.votes += 1
+        else:
+            self.pending, self.votes = want, 1
+        if self.votes &gt;= self.hold:
+            self.state, self.pending, self.votes = want, None, 0
+            return self.state, True
+        return self.state, False
+</span>
+</div>
+<p>Read the four <span class="code-lesson-il">elif</span> lines as a small state machine. Each state has exactly one way out except <em>tamper</em>, which can be entered from anywhere because a violent shake must never wait to be noticed. Even so, it still has to be seen three windows in a row, so the hold is a choice: a larger <span class="code-lesson-il">hold</span> means fewer false alarms and a slower response.</p>
+<h3>Part 3. Report Changes, Not Streams</h3>
+<p>A raw IMU stream at 20 Hz is about 2000 bytes a second. The state changes a few times a minute. Publishing the state, retained, gives every other node the current answer the moment it connects and costs almost nothing on the air.</p>
+<div class="code-block" data-lang="micropython">
+<div class="code-block-header">
+<span class="code-block-filename">main.py</span>
+<span class="code-block-lang">MicroPython</span>
+</div>
+<span class="code-lesson-bl"># main.py: publish the motion state of this board, retained, only when it changes
+import hub
+from machine import I2C, Pin
+from mpu6050 import MPU6050
+from every import Every
+from synth import Motion
+
+i2c = I2C(0, sda=Pin(4), scl=Pin(5), freq=400_000)
+imu = MPU6050(i2c)
+imu.calibrate()
+
+h = hub.Hub()
+h.presence()
+motion = Motion()
+sample = Every(50)
+beat = Every(10000)
+
+while True:
+    h.poll()
+    if sample.due():
+        (ax, ay, az), _, _ = imu.read()
+        state, changed = motion.update(ax, ay, az)
+        if changed:
+            h.publish("stat/motion", {"state": state, "std": round(motion.std, 3)}, retain=True)
+    if beat.due():
+        h.publish("tele/motion", {"state": motion.state, "std": round(motion.std, 3)})
+</span>
+</div>
+<p>Two messages with two jobs. <span class="code-lesson-il">stat/motion</span> is retained and sent only on a change: it is the <em>fact</em>. <span class="code-lesson-il">tele/motion</span> is sent every ten seconds: it is the <em>proof of life</em>, so that a silent topic can be told apart from a node that is simply still.</p>
+<h3>Part 4. Choosing the Numbers from Data</h3>
+<p>The defaults above are placeholders. Good thresholds come from measurement: hold the board in each situation for about twenty seconds, record the standard deviation of every window, and look at how the three groups of numbers sit. The thresholds belong in the gaps.</p>
+<div class="code-block" data-lang="python">
+<div class="code-block-header">
+<span class="code-block-filename">tune.py</span>
+<span class="code-block-lang">Python</span>
+</div>
+<span class="code-lesson-bl"># tune.py: run on the laptop. Paste in the std values you recorded for each situation.
+still  = [0.004, 0.006, 0.005, 0.011, 0.008]
+active = [0.12, 0.31, 0.09, 0.22, 0.17]
+tamper = [0.9, 1.4, 0.8, 1.1, 1.6]
+
+def gap(low, high):
+    return max(low), min(high), (max(low) + min(high)) / 2
+
+for name, lo, hi in (("on / off", still, active), ("tamper", active, tamper)):
+    a, b, mid = gap(lo, hi)
+    print("%-9s highest below %.3f, lowest above %.3f, middle %.3f" % (name, a, b, mid))
+</span>
+</div>
+<p>Choose <span class="code-lesson-il">on</span> a little below the middle of the first gap, <span class="code-lesson-il">off</span> a little above the highest still reading, and <span class="code-lesson-il">tamper</span> in the middle of the second gap. If the groups overlap, no threshold can separate them: you need a better feature, a longer window, or a second sensor. Then check the result with a table of trials: the situations you actually created against the state the node reported, counted over at least ten trials each.</p>
+
+                <h3>Exercises</h3>
+        <p>Optional practice, in three tiers. Nothing here is collected or graded. Do each on paper or on your own board first, and only then open its solution below. Many problems have more than one correct answer; if yours behaves the same way, it is right even if it looks different.</p>
+        <h4>Warm Up</h4>
+        <p><strong>Exercise 1: Count the Bytes.</strong> The IMU is read 20 times a second and each sample is published as 68 bytes of JSON. The state message is 44 bytes and is sent 6 times a minute. Compare the bytes per minute.</p>
+        <h4>Intermediate</h4>
+        <p><strong>Exercise 2: Hysteresis by Hand.</strong> With <span class="code-lesson-il">on</span> = 0.08 and <span class="code-lesson-il">off</span> = 0.04 and <span class="code-lesson-il">hold</span> = 1, the window standard deviations are 0.03, 0.09, 0.06, 0.05, 0.03, 0.07. Starting still, list the state after each window. Then repeat with a single threshold of 0.08 and compare.</p>
+        <h4>Advanced</h4>
+        <p><strong>Exercise 3: Pick a Hold.</strong> A false <em>tamper</em> alarm costs the instructor a walk across the room; a missed one costs the project. Windows arrive every 50 ms. Which <span class="code-lesson-il">hold</span> would you choose for the tamper threshold, and which for the still-to-active change? Justify both.</p>
+
+        <h3>Solutions</h3>
+        <p>Give each exercise an honest try before opening its solution.</p>
+        <h4>Warm Up</h4>
+        <details>
+        <summary>Exercise 1: Count the Bytes</summary>
+<p>Raw: 68 × 20 × 60 = <strong>81,600 bytes a minute</strong>. State only: 44 × 6 = <strong>264 bytes a minute</strong>, about 300 times less. The state message also carries more meaning.</p>
+        </details>
+        <h4>Intermediate</h4>
+        <details>
+        <summary>Exercise 2: Hysteresis by Hand</summary>
+<p>Two thresholds: still (0.03), <strong>active</strong> (0.09 ≥ 0.08), active (0.06 is between 0.04 and 0.08, no change), active (0.05, no change), <strong>still</strong> (0.03 &lt; 0.04), still (0.07 &lt; 0.08). Result: still, active, active, active, still, still.</p><p>Single threshold at 0.08: still, active, still, still, still, still. The state drops back at 0.06 even though the board was still being moved: the band keeps the active state through the weak windows.</p>
+        </details>
+        <h4>Advanced</h4>
+        <details>
+        <summary>Exercise 3: Pick a Hold</summary>
+<p>For tamper a <strong>small hold</strong> (1 or 2 windows, 50 to 100 ms): a real shake is strong and short, and a missed alarm is the expensive error. For still to active a <strong>larger hold</strong> (4 or 5 windows, a quarter of a second): a bump should not count as being carried, and a delay of 250 ms hardly matters. The hold is set per transition, by what each mistake costs.</p>
+        </details>
+
+        <h3>Paper Practice</h3>
+        <p>Short problems for pencil and paper, in three levels: <em>Recall</em> (definitions and facts), <em>Apply</em> (calculations and traces) and <em>Analyze and Design</em> (explain, debug, choose, design). None needs a board or a computer. Answers follow the problems; try each one first.</p>
+        <h4>Recall</h4>
+        <p><strong>P1. Definitions.</strong> What is a synthetic sensor, and what hardware does it need?</p>
+        <p><strong>P2. Two Thresholds.</strong> What problem does hysteresis solve, and what does a hold solve?</p>
+        <h4>Apply</h4>
+        <p><strong>P3. Trace.</strong> A node is <em>still</em> with on = 0.10, off = 0.05, hold = 2. Windows give 0.12, 0.04, 0.11, 0.12, 0.03, 0.03. Give the state after each.</p>
+        <p><strong>P4. Choose from Data.</strong> Still readings reach at most 0.012 and active readings start at 0.060. Pick on and off.</p>
+        <h4>Analyze and Design</h4>
+        <p><strong>P5. Why Retain.</strong> Why is <span class="code-lesson-il">stat/motion</span> retained but <span class="code-lesson-il">tele/motion</span> not?</p>
+        <p><strong>P6. Overlap.</strong> Your still and active groups overlap between 0.05 and 0.09. Give two things you could change that are not a threshold.</p>
+
+        <h3>Paper Practice: Answers</h3>
+        <h4>Recall</h4>
+        <details>
+        <summary>P1. Definitions</summary>
+<p>A program that reports a high-level state (occupied, moving, overheating) by combining the readings of real sensors with features and rules. It needs no extra hardware.</p>
+        </details>
+        <details>
+        <summary>P2. Two Thresholds</summary>
+<p>Hysteresis stops flicker when a feature sits near a threshold. A hold stops a single odd window from changing the state.</p>
+        </details>
+        <h4>Apply</h4>
+        <details>
+        <summary>P3. Trace</summary>
+<p>0.12: wanted active, 1 vote, still. 0.04: nothing wanted, votes reset, still. 0.11: 1 vote, still. 0.12: 2 votes, <strong>active</strong>. 0.03: wanted still (below 0.05), 1 vote, active. 0.03: 2 votes, <strong>still</strong>. Result: still, still, still, active, active, still.</p>
+        </details>
+        <details>
+        <summary>P4. Choose from Data</summary>
+<p>The gap runs from 0.012 to 0.060. Put off just above the still readings (about 0.02) and on in the middle of the gap (about 0.035), keeping on above off. Several answers work as long as they sit inside the gap with on above off.</p>
+        </details>
+        <h4>Analyze and Design</h4>
+        <details>
+        <summary>P5. Why Retain</summary>
+<p>A late joiner needs the current state at once, and a retained message provides it. Telemetry is a heartbeat: a retained copy would look alive long after the node died.</p>
+        </details>
+        <details>
+        <summary>P6. Overlap</summary>
+<p>Use a longer window (more samples average out the noise), choose a different feature (for example the range instead of the standard deviation), or add a second sensor such as the gyroscope and combine the two.</p>
+        </details>
+
+        <h3>Checkpoint</h3>
+        <p>Before moving on, make sure you can:</p>
+        <ol>
+            <li>Describe the four steps of a synthetic sensor: sample, window, rule, report.</li>
+            <li>Explain hysteresis and the hold, and say what each prevents.</li>
+            <li>Publish a state as a retained message only on change, with a heartbeat on a separate topic.</li>
+            <li>Choose thresholds from measured data and say when no threshold will work.</li>
+        </ol>
+
+    </body>
+</html>
