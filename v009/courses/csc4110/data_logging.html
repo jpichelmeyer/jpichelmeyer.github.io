@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8">
+        <title>CSC/EGR 4110</title>
+        <link rel="stylesheet" href="../../styles/lessons_shared.css">
+        <link rel="stylesheet" href="../../styles/lessons_bars.css">
+        <style>
+            .diagram svg text { font-family: Arial, Helvetica, sans-serif; }
+            .diagram { overflow-x: auto; }
+            .diagram-caption { font-size: 0.95em; line-height: 1.5; }
+            details { margin: 10px 0; }
+            details > summary { cursor: pointer; font-weight: bold; padding: 4px 0; }
+        </style>
+    </head>
+
+    <body>
+        <p>This lesson covers keeping and studying the data your system produces. You log every message that crosses the broker with the time it arrived, turn the raw log into a table, and compute the numbers that tell you how healthy the system is: how many messages each node sent, how many went missing, how long the longest silence was, and what the readings say. You also decide what to keep, for how long, and how to name it.</p>
+        <p><strong>SAM lens.</strong> A log is Memory that outlives the robot. It does not make the robot smarter this second; it lets you, the Designer, see what the whole system did and improve the next version.</p>
+
+<p>When a team of small computers misbehaves you cannot look inside them. What you <em>can</em> see is every message they sent, because the broker carried it. A recording of that traffic is the best debugging tool you will have for the rest of the term, and it is the evidence behind every claim in the lab reports and the final mission.</p>
+<h3>Part 1. What to Keep and Why</h3>
+<p>Log <strong>everything the broker sees</strong>, in the form it arrived, with the time it arrived. Do not filter, round or clean at this stage. A raw log is never wrong; it can only be incomplete. Anything you compute from it can be thrown away and recomputed.</p>
+<p>The time needs thought. A Pico has no calendar clock: its <span class="code-lesson-il">ticks_ms()</span> counts milliseconds since it started, and that restarts at zero on every reboot. So a record needs <em>two</em> clocks. The <strong>logger&rsquo;s time</strong> says when the message arrived and is the same clock for every node, which makes it good for comparing nodes. The <strong>node&rsquo;s own <span class="code-lesson-il">t</span></strong>, inside the message envelope, is accurate to a millisecond for that one node, which makes it good for measuring that node&rsquo;s gaps and rate.</p>
+        <div class="diagram">
+<svg viewBox="0 0 760 230" style="max-width:1140px;min-width:560px" xmlns="http://www.w3.org/2000/svg"><rect x="20" y="80" width="150" height="70" rx="8" fill="#eaf1f7" stroke="#2e5a80" stroke-width="2"/><text x="95" y="110" font-size="15" fill="#1f3b52" text-anchor="middle">BreadBots</text><text x="95" y="130" font-size="15" fill="#1f3b52" text-anchor="middle">publish JSON</text><rect x="250" y="80" width="140" height="70" rx="8" fill="#fbece3" stroke="#c0693f" stroke-width="2"/><text x="320" y="110" font-size="15" fill="#1f3b52" text-anchor="middle">Pi broker</text><text x="320" y="130" font-size="15" fill="#1f3b52" text-anchor="middle">Mosquitto</text><rect x="470" y="80" width="130" height="70" rx="8" fill="#e6f3ea" stroke="#3c8a5a" stroke-width="2"/><text x="535" y="110" font-size="15" fill="#1f3b52" text-anchor="middle">Logger</text><text x="535" y="130" font-size="15" fill="#1f3b52" text-anchor="middle">on the Pi</text><rect x="640" y="80" width="110" height="70" rx="8" fill="#fff4d6" stroke="#b8860b" stroke-width="2"/><text x="695" y="110" font-size="15" fill="#1f3b52" text-anchor="middle">mqtt.log</text><text x="695" y="130" font-size="15" fill="#1f3b52" text-anchor="middle">raw text</text><line x1="170" y1="115" x2="241" y2="115" stroke="#1f3b52" stroke-width="2.2" stroke-linecap="round"/><polygon points="250,115 241,120 241,110" fill="#1f3b52"/><text x="210" y="107" font-size="13.5" fill="#5b6b78" text-anchor="middle">lab/#</text><line x1="390" y1="115" x2="461" y2="115" stroke="#1f3b52" stroke-width="2.2" stroke-linecap="round"/><polygon points="470,115 461,120 461,110" fill="#1f3b52"/><text x="430" y="107" font-size="13.5" fill="#5b6b78" text-anchor="middle">subscribe</text><line x1="600" y1="115" x2="631" y2="115" stroke="#1f3b52" stroke-width="2.2" stroke-linecap="round"/><polygon points="640,115 631,120 631,110" fill="#1f3b52"/><text x="380" y="200" font-size="14" fill="#5b6b78" text-anchor="middle">the logger is just one more subscriber: it changes nothing for the nodes</text></svg>
+            <div class="diagram-caption">The logger is an ordinary subscriber. Because the broker delivers every message to every subscriber, the nodes do not know it is there.</div>
+        </div>
+<h3>Part 2. A Logger on the Pi</h3>
+<p>The Mosquitto tools can print each message in a format you choose. The format string below writes three tab-separated fields: the arrival time, the topic and the payload. Run it on the Pi, in the background, and let it append to a file named for the day.</p>
+<div class="code-block" data-lang="shell">
+<div class="code-block-header">
+<span class="code-block-filename">logger.sh</span>
+<span class="code-block-lang">Shell</span>
+</div>
+<span class="code-lesson-bl"># on the Pi: log every message in your lab, one line each
+mkdir -p ~/logs
+mosquitto_sub -h localhost -u USER -P PASSWORD -t 'lab/#' -t 'class/#' -v -F '%I\t%t\t%p' &gt;&gt; ~/logs/mqtt_$(date +%F).log &amp;
+</span>
+</div>
+<p>Each line now looks like <span class="code-lesson-il">2026-12-01T14:03:11+0000&lt;tab&gt;lab/amy/tele/range&lt;tab&gt;{"v":1,"seq":88,"t":17640,"cm":23.4,"ok":true}</span>. The time has one-second resolution, which is enough to place events in a run, but not to measure a delay. For delays, use the node&rsquo;s own <span class="code-lesson-il">t</span>.</p>
+<p>Log text is easy to read but awkward to calculate with. This small filter turns it into a table with one row per number, ready for a spreadsheet or the analysis program below.</p>
+<div class="code-block" data-lang="python">
+<div class="code-block-header">
+<span class="code-block-filename">to_csv.py</span>
+<span class="code-block-lang">Python</span>
+</div>
+<span class="code-lesson-bl"># to_csv.py: turn the raw log into one row per number
+import sys, csv, json
+
+w = csv.writer(sys.stdout)
+w.writerow(["time", "node", "topic", "seq", "t", "field", "value"])
+for line in sys.stdin:
+    parts = line.rstrip("\n").split("\t", 2)
+    if len(parts) != 3:
+        continue
+    when, topic, payload = parts
+    try:
+        d = json.loads(payload)
+    except ValueError:
+        continue
+    if not isinstance(d, dict):
+        continue
+    bits = topic.split("/")
+    node = bits[1] if bits[0] == "lab" and len(bits) &gt; 1 else bits[0]
+    for k, v in d.items():
+        if k not in ("v", "seq", "t") and isinstance(v, (int, float)):
+            w.writerow([when, node, topic, d.get("seq", ""), d.get("t", ""), k, v])
+</span>
+</div>
+<div class="code-block" data-lang="shell">
+<div class="code-block-header">
+<span class="code-block-filename">run</span>
+<span class="code-block-lang">Shell</span>
+</div>
+<span class="code-lesson-bl">python3 to_csv.py &lt; ~/logs/mqtt_2026-12-01.log &gt; run1.csv
+</span>
+</div>
+<h3>Part 3. Reading the Numbers</h3>
+<p>Four questions cover most of what you will ever need to ask of a log.</p>
+<ol>
+<li><strong>How many?</strong> The count of messages per node and topic.</li>
+<li><strong>How many went missing?</strong> The sequence numbers are consecutive, so a jump from 40 to 43 means two messages were lost.</li>
+<li><strong>How long was the longest silence?</strong> The largest difference between consecutive <span class="code-lesson-il">t</span> values. A node that should send every 200 ms and shows a 4000 ms gap lost its Wi-Fi or hung.</li>
+<li><strong>What do the readings say?</strong> Mean and standard deviation of each value: a trend, a spread, an outlier worth a second look.</li>
+</ol>
+<div class="code-block" data-lang="python">
+<div class="code-block-header">
+<span class="code-block-filename">analyze.py</span>
+<span class="code-block-lang">Python</span>
+</div>
+<span class="code-lesson-bl"># analyze.py: what did each node send, what went missing, and what do the numbers say?
+import sys, csv, statistics
+from datetime import datetime
+
+rows = list(csv.DictReader(open(sys.argv[1])))
+groups = {}
+for r in rows:
+    groups.setdefault((r["node"], r["topic"], r["field"]), []).append(r)
+
+print("%-10s %-22s %-6s %5s %5s %7s %8s %8s" % ("node", "topic", "field", "n", "lost", "max gap", "mean", "std"))
+for (node, topic, field), rs in sorted(groups.items()):
+    seqs = sorted({int(r["seq"]) for r in rs if r["seq"] != ""})
+    lost = sum(b - a - 1 for a, b in zip(seqs, seqs[1:]))
+    ts = [int(r["t"]) for r in rs if r["t"] != ""]
+    gaps = [b - a for a, b in zip(ts, ts[1:]) if b &gt; a]
+    vals = [float(r["value"]) for r in rs]
+    sd = statistics.stdev(vals) if len(vals) &gt; 1 else 0.0
+    print("%-10s %-22s %-6s %5d %5d %6dms %8.2f %8.2f"
+          % (node, topic.split("/", 2)[-1], field, len(rs), lost, max(gaps) if gaps else 0, statistics.mean(vals), sd))
+
+first = datetime.strptime(rows[0]["time"], "%Y-%m-%dT%H:%M:%S%z")
+last = datetime.strptime(rows[-1]["time"], "%Y-%m-%dT%H:%M:%S%z")
+print("log covers %d s" % (last - first).total_seconds())
+</span>
+</div>
+<p>Always look at the numbers <em>before</em> you trust a picture of them. A plot hides what a table shows: a count of zero, a gap, a sequence that restarts because the board rebooted. When you do plot (a spreadsheet chart is fine, or <span class="code-lesson-il">matplotlib</span> if it is installed), plot the value against the node&rsquo;s own <span class="code-lesson-il">t</span> so that gaps appear as gaps.</p>
+<h3>Part 4. Managing the Data</h3>
+<p>Data management is deciding, before the disk fills, what the data is and what happens to it.</p>
+<ul>
+<li><strong>Name it.</strong> One file per day, date in the name (<span class="code-lesson-il">mqtt_2026-12-01.log</span>), and a note of what was running. A log you cannot place in time is a log you cannot use.</li>
+<li><strong>Keep the raw log, derive the rest.</strong> Never edit the raw file. Make a copy for every table, so that you can rebuild any result.</li>
+<li><strong>Estimate the size.</strong> Ten nodes at 5 messages a second of 90 bytes is 4,500 bytes a second, about 390 MB a day. Know it before you leave a logger running over a weekend.</li>
+<li><strong>Delete on purpose.</strong> Decide how long raw logs are kept (a semester is typical) and remove older ones by a rule, not when the card is full.</li>
+<li><strong>Keep secrets out.</strong> Logs must never contain passwords or personal information. The class payloads do not, and that is a design rule for every contract you write.</li>
+</ul>
+
+                <h3>Exercises</h3>
+        <p>Optional practice, in three tiers. Nothing here is collected or graded. Do each on paper or on your own board first, and only then open its solution below. Many problems have more than one correct answer; if yours behaves the same way, it is right even if it looks different.</p>
+        <h4>Warm Up</h4>
+        <p><strong>Exercise 1: Estimate the Disk.</strong> The class has 12 nodes. Each publishes 4 messages a second, and one logged line is 100 bytes. How many megabytes does a 3-hour class produce?</p>
+        <h4>Intermediate</h4>
+        <p><strong>Exercise 2: Find the Loss.</strong> A node&rsquo;s sequence numbers in the log are 1, 2, 3, 6, 7, 7, 8, 1, 2, 3. How many messages were lost, how many arrived twice, and what happened at the end?</p>
+        <h4>Advanced</h4>
+        <p><strong>Exercise 3: Two Clocks.</strong> One node shows a maximum gap of 5200 ms in its own <span class="code-lesson-il">t</span>, but the logger times show it never went silent for more than 2 s. Give two explanations and say which clock you would trust for each.</p>
+
+        <h3>Solutions</h3>
+        <p>Give each exercise an honest try before opening its solution.</p>
+        <h4>Warm Up</h4>
+        <details>
+        <summary>Exercise 1: Estimate the Disk</summary>
+<p>12 × 4 × 100 = 4,800 bytes a second. In 3 hours (10,800 s) that is 51.8 million bytes, about <strong>52 MB</strong>.</p>
+        </details>
+        <h4>Intermediate</h4>
+        <details>
+        <summary>Exercise 2: Find the Loss</summary>
+<p>The jump 3 to 6 loses <strong>2</strong> messages (4 and 5). The second 7 is a <strong>duplicate</strong>. The drop back to 1 means the node <strong>rebooted</strong> and restarted its counter; it is not a loss, and the gap analysis must not treat 8 to 1 as a negative number.</p>
+        </details>
+        <h4>Advanced</h4>
+        <details>
+        <summary>Exercise 3: Two Clocks</summary>
+<p>Either the node rebooted (its <span class="code-lesson-il">t</span> restarted from zero, so differences across the reboot are meaningless) or the node queued messages while offline and sent them late with their original <span class="code-lesson-il">t</span>. For arrival gaps trust the logger&rsquo;s clock; for how fast the node produced samples trust its own <span class="code-lesson-il">t</span>.</p>
+        </details>
+
+        <h3>Paper Practice</h3>
+        <p>Short problems for pencil and paper, in three levels: <em>Recall</em> (definitions and facts), <em>Apply</em> (calculations and traces) and <em>Analyze and Design</em> (explain, debug, choose, design). None needs a board or a computer. Answers follow the problems; try each one first.</p>
+        <h4>Recall</h4>
+        <p><strong>P1. Why Raw.</strong> Why should the logger store messages exactly as they arrived?</p>
+        <p><strong>P2. Two Times.</strong> Why does a record need both the logger&rsquo;s time and the node&rsquo;s <span class="code-lesson-il">t</span>?</p>
+        <h4>Apply</h4>
+        <p><strong>P3. Gap Arithmetic.</strong> A node sends every 200 ms. Its <span class="code-lesson-il">t</span> values are 1000, 1200, 1400, 2600, 2800. What is the largest gap, and about how many messages does it suggest were missed?</p>
+        <p><strong>P4. Storage.</strong> 5 nodes, 10 messages a second each, 120 bytes a line. How much does one day cost?</p>
+        <h4>Analyze and Design</h4>
+        <p><strong>P5. Trust.</strong> Your analysis shows 0 lost messages for a node you know was unplugged for a minute. List two reasons the log could say that.</p>
+        <p><strong>P6. Retention Rule.</strong> Write a one-sentence retention rule for the class logs and say why a rule beats deleting when the disk is full.</p>
+
+        <h3>Paper Practice: Answers</h3>
+        <h4>Recall</h4>
+        <details>
+        <summary>P1. Why Raw</summary>
+<p>Anything computed from a raw log can be recomputed if you change your mind or find a mistake; anything filtered at logging time is gone for good.</p>
+        </details>
+        <details>
+        <summary>P2. Two Times</summary>
+<p>The logger&rsquo;s time is one shared clock, so it compares nodes. The node&rsquo;s <span class="code-lesson-il">t</span> is millisecond-accurate for that node but starts again at zero at every reboot, so it only compares samples of one node.</p>
+        </details>
+        <h4>Apply</h4>
+        <details>
+        <summary>P3. Gap Arithmetic</summary>
+<p>The largest gap is 2600 − 1400 = 1200 ms. At one message per 200 ms, <strong>5 messages</strong> were missed (the gap should have been 200).</p>
+        </details>
+        <details>
+        <summary>P4. Storage</summary>
+<p>5 × 10 × 120 = 6,000 bytes a second × 86,400 = 518 million bytes, about <strong>0.5 GB</strong> a day.</p>
+        </details>
+        <h4>Analyze and Design</h4>
+        <details>
+        <summary>P5. Trust</summary>
+<p>The node queued its messages and they arrived after it reconnected, so the sequence is complete although late; or the logger was not running (or was not subscribed to that topic) during the outage, so the log never saw the gap.</p>
+        </details>
+        <details>
+        <summary>P6. Retention Rule</summary>
+<p>For example: &ldquo;keep raw logs for one semester, then delete them.&rdquo; A rule is predictable and you can plan around it, while deleting when the disk fills destroys the data you most need, from the run that was going badly.</p>
+        </details>
+
+        <h3>Checkpoint</h3>
+        <p>Before moving on, make sure you can:</p>
+        <ol>
+            <li>Run a logger on the Pi that stores every message with its arrival time.</li>
+            <li>Say why a record needs both the logger&rsquo;s clock and the node&rsquo;s own <span class="code-lesson-il">t</span>.</li>
+            <li>Turn a raw log into a table and compute count, loss, longest gap, mean and spread.</li>
+            <li>Estimate the size of a log and write a rule for naming and keeping it.</li>
+        </ol>
+
+    </body>
+</html>

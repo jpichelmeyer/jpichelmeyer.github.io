@@ -167,6 +167,7 @@ const DETAIL_PAGE_COURSES = {
     'CSC 3730 : Artificial Intelligence for Simulations':           'csc3730',
     'CSC 3750 : Algorithms':                                        'csc3750',
     'CSC 4110 : Internet of Things':                                'csc4110',
+    'CSC 4900 : Research in Computer Science':                      'csc4900',
     'MTH 1220 : Calculus II':                                       'mth1220',
 };
 
@@ -221,6 +222,10 @@ function renderTeachingListing(body, mode = 'all') {
         ['CSC 4110 : Internet of Things',
             tag('tag_carthage', 'Carthage College') + tag('tag_micropython', 'MicroPython') + tag('tag_microcontrollers', 'Microcontrollers') + tag('tag_undergrad', 'Undergraduate'),
             `In this course, students will explore the Internet of Things using a combination of lecture and laboratory practice. Topics include, but are not limited to, IoT Architectures, Sensors and Microcontrollers, Synthetic Sensors, Digital and Analog Electronics, Python and C programming for IoT, Sampling Strategies, Connectivity and Networks, Data Analysis and Data Management. In the laboratory component, students will design and build IoT solutions according to design requirements provided by the instructor.`],
+        ['CSC 4900 : Research in Computer Science',
+            tag('tag_carthage', 'Carthage College') + tag('tag_undergrad', 'Undergraduate'),
+            `An opportunity to conduct research in computer science, culminating in a research paper.`],
+        
         ['HON 150/250 : Games for Good',
             tag('tag_westminster', 'Westminster College') + tag('tag_godot', 'Godot') + tag('tag_undergrad', 'Undergraduate'),
             `A study of the design and development of video games and their ability to act as agents of positive social change. Students will learn and practice several cycles of iterative design over three major projects, starting with paper prototypes and culminating in a playable digital game. Digital development will be done using the Godot game engine.`],

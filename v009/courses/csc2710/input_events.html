@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8">
+        <title>CSC 2710</title>
+        <link rel="stylesheet" href="../../styles/lessons_shared.css">
+        <link rel="stylesheet" href="../../styles/lessons_bars.css">
+        <style>
+            .diagram svg text { font-family: Arial, Helvetica, sans-serif; }
+            .diagram { overflow-x: auto; }
+            .diagram-caption { font-size: 0.95em; line-height: 1.5; }
+            details { margin: 10px 0; }
+            details > summary { cursor: pointer; font-weight: bold; padding: 4px 0; }
+            .note { margin: 18px 0 22px; padding: 12px 18px; background: #eaf1f7; border-left: 6px solid #2e5a80; border-radius: 6px; }
+            .note p:last-child { margin-bottom: 0; }
+            .note.warn { background: #fbece3; border-left-color: #c0693f; }
+            .note.try { background: #e6f3ea; border-left-color: #3c8a5a; }
+            .note.cs { background: #efe9f7; border-left-color: #6b4aa8; }
+            .note > strong:first-child { display: block; margin-bottom: 4px; }
+        </style>
+    </head>
+
+    <body>
+<p>A game is only a game when the player can change what happens. Between one frame and the next, the player might press keys, move the mouse, click, or close the window. Your loop needs a dependable way to find out. PyGame gives you two of them, and knowing which to use for which job is the heart of this lesson.</p>
+
+<h3>Part 1. Events: Things That Happened</h3>
+<p>Whenever something happens, SDL turns it into an <strong>event</strong> and puts it in a queue. An event is a small record with a type and some details: which key, which button, where the mouse was. Each frame, your loop empties the queue with <code class="code-lesson-il">pygame.event.get()</code> and decides what to do with each record.</p>
+        <div class="diagram">
+<svg viewBox="0 0 760 266" style="max-width:1140px;min-width:608px" xmlns="http://www.w3.org/2000/svg"><rect x="14" y="40" width="120" height="70" rx="8" fill="#f2f5f7" stroke="#5b6b78" stroke-width="2"/><text x="74" y="61.4" font-size="15" fill="#1f3b52" text-anchor="middle" font-weight="bold">keyboard</text><text x="74" y="80.1" font-size="15" fill="#1f3b52" text-anchor="middle" font-weight="bold">mouse</text><text x="74" y="98.8" font-size="15" fill="#1f3b52" text-anchor="middle" font-weight="bold">window</text><line x1="136" y1="75" x2="177.9" y2="75" stroke="#1f3b52" stroke-width="2.4" stroke-linecap="round"/><polygon points="186,75 177,79.5 177,70.5" fill="#1f3b52"/><rect x="188" y="30" width="160" height="90" rx="8" fill="#eaf1f7" stroke="#2e5a80" stroke-width="2"/><text x="268" y="70.7" font-size="15" fill="#1f3b52" text-anchor="middle" font-weight="bold">event queue</text><text x="268" y="89.5" font-size="15" fill="#1f3b52" text-anchor="middle" font-weight="bold">(oldest first)</text><line x1="350" y1="75" x2="391.9" y2="75" stroke="#1f3b52" stroke-width="2.4" stroke-linecap="round"/><polygon points="400,75 391,79.5 391,70.5" fill="#1f3b52"/><rect x="402" y="30" width="170" height="90" rx="8" fill="#fff4d6" stroke="#b8860b" stroke-width="2"/><text x="487" y="70.7" font-size="15" fill="#1f3b52" text-anchor="middle" font-weight="bold" style="font-family:'Courier New',monospace">for event in</text><text x="487" y="89.5" font-size="15" fill="#1f3b52" text-anchor="middle" font-weight="bold" style="font-family:'Courier New',monospace">event.get():</text><line x1="574" y1="75" x2="615.9" y2="75" stroke="#1f3b52" stroke-width="2.4" stroke-linecap="round"/><polygon points="624,75 615,79.5 615,70.5" fill="#1f3b52"/><rect x="626" y="40" width="120" height="70" rx="8" fill="#e6f3ea" stroke="#3c8a5a" stroke-width="2"/><text x="686" y="70.7" font-size="15" fill="#1f3b52" text-anchor="middle" font-weight="bold">your game</text><text x="686" y="89.5" font-size="15" fill="#1f3b52" text-anchor="middle" font-weight="bold">reacts</text><text x="74" y="134" font-size="13" fill="#5b6b78" text-anchor="middle">things happen</text><text x="268" y="134" font-size="13" fill="#5b6b78" text-anchor="middle">waiting their turn</text><text x="487" y="134" font-size="13" fill="#5b6b78" text-anchor="middle">once per frame</text><text x="686" y="134" font-size="13" fill="#5b6b78" text-anchor="middle">update the world</text><rect x="40" y="170" width="215" height="56" rx="6" fill="#fff" stroke="#9aa8b4" stroke-width="1.5"/><text x="147" y="192" font-size="13" fill="#2e5a80" text-anchor="middle" font-weight="bold" style="font-family:'Courier New',monospace">KEYDOWN</text><text x="147" y="212" font-size="12" fill="#1f3b52" text-anchor="middle" style="font-family:'Courier New',monospace">key = K_SPACE</text><rect x="275" y="170" width="215" height="56" rx="6" fill="#fff" stroke="#9aa8b4" stroke-width="1.5"/><text x="382" y="192" font-size="13" fill="#2e5a80" text-anchor="middle" font-weight="bold" style="font-family:'Courier New',monospace">MOUSEMOTION</text><text x="382" y="212" font-size="12" fill="#1f3b52" text-anchor="middle" style="font-family:'Courier New',monospace">pos = (214, 90)</text><rect x="510" y="170" width="215" height="56" rx="6" fill="#fff" stroke="#9aa8b4" stroke-width="1.5"/><text x="617" y="192" font-size="13" fill="#2e5a80" text-anchor="middle" font-weight="bold" style="font-family:'Courier New',monospace">MOUSEBUTTONDOWN</text><text x="617" y="212" font-size="12" fill="#1f3b52" text-anchor="middle" style="font-family:'Courier New',monospace">button = 1</text><text x="380" y="250" font-size="13" fill="#5b6b78" text-anchor="middle">each event is a record: a type plus details</text></svg>
+            <div class="diagram-caption">From hardware to your code. The queue keeps events in the order they happened, so a quick tap that starts and ends between two frames is still seen.</div>
+        </div>
+<div class="code-block" data-lang="python">
+<div class="code-block-header">
+<span class="code-block-filename">events.py</span>
+<span class="code-block-lang">Python</span>
+</div>
+<span class="code-lesson-bl">import pygame
+
+pygame.init()
+screen = pygame.display.set_mode((640, 360))
+clock = pygame.time.Clock()
+color = (240, 180, 60)
+
+running = True
+while running:
+    for event in pygame.event.get():
+        if event.type == pygame.QUIT:
+            running = False
+        elif event.type == pygame.KEYDOWN:
+            if event.key == pygame.K_ESCAPE:
+                running = False
+            elif event.key == pygame.K_SPACE:
+                color = (90, 200, 140)
+        elif event.type == pygame.KEYUP and event.key == pygame.K_SPACE:
+            color = (240, 180, 60)
+        elif event.type == pygame.MOUSEBUTTONDOWN:
+            print("click at", event.pos, "button", event.button)
+
+    screen.fill((30, 40, 60))
+    pygame.draw.circle(screen, color, (320, 180), 60)
+    pygame.display.flip()
+    clock.tick(60)
+
+pygame.quit()
+</span>
+</div>
+<p>Each event has an <code class="code-lesson-il">event.type</code> that tells you what kind of event it is. The details you can read depend on the type.</p>
+<table><tr><th>Event type</th><th>Fires when</th><th>Useful details</th></tr><tr><td><code class="code-lesson-il">QUIT</code></td><td>The window's close button is pressed</td><td>none</td></tr><tr><td><code class="code-lesson-il">KEYDOWN</code></td><td>A key goes down (once)</td><td><code class="code-lesson-il">event.key</code>, <code class="code-lesson-il">event.unicode</code></td></tr><tr><td><code class="code-lesson-il">KEYUP</code></td><td>A key is released</td><td><code class="code-lesson-il">event.key</code></td></tr><tr><td><code class="code-lesson-il">MOUSEMOTION</code></td><td>The mouse moves</td><td><code class="code-lesson-il">event.pos</code>, <code class="code-lesson-il">event.rel</code></td></tr><tr><td><code class="code-lesson-il">MOUSEBUTTONDOWN</code></td><td>A mouse button is pressed</td><td><code class="code-lesson-il">event.pos</code>, <code class="code-lesson-il">event.button</code></td></tr><tr><td><code class="code-lesson-il">MOUSEBUTTONUP</code></td><td>A mouse button is released</td><td><code class="code-lesson-il">event.pos</code>, <code class="code-lesson-il">event.button</code></td></tr></table>
+
+<h3>Part 2. Events vs. State</h3>
+<p>Events tell you about <strong>changes</strong>: a key just went down, a key just came up. But sometimes you want to know a <strong>state</strong>: is the key held down right now? Walking left while the key is held is a state question. Jumping when the key is pressed is an event question. PyGame supports both.</p>
+        <div class="diagram">
+<svg viewBox="0 0 760 268" style="max-width:1140px;min-width:608px" xmlns="http://www.w3.org/2000/svg"><text x="20" y="22" font-size="14" fill="#1f3b52" text-anchor="start" font-weight="bold">the player holds the right arrow for 7 frames</text><text x="20" y="62" font-size="14" fill="#2e5a80" text-anchor="start" font-weight="bold">key state</text><text x="20" y="134" font-size="14" fill="#c0693f" text-anchor="start" font-weight="bold">KEYDOWN event</text><text x="20" y="206" font-size="14" fill="#3c8a5a" text-anchor="start" font-weight="bold">get_pressed()</text><line x1="150" y1="36" x2="150" y2="236" stroke="#e0e7ec" stroke-width="1" stroke-linecap="round"/><text x="175" y="252" font-size="11" fill="#5b6b78" text-anchor="middle">f1</text><line x1="200" y1="36" x2="200" y2="236" stroke="#e0e7ec" stroke-width="1" stroke-linecap="round"/><text x="225" y="252" font-size="11" fill="#5b6b78" text-anchor="middle">f2</text><line x1="250" y1="36" x2="250" y2="236" stroke="#e0e7ec" stroke-width="1" stroke-linecap="round"/><text x="275" y="252" font-size="11" fill="#5b6b78" text-anchor="middle">f3</text><line x1="300" y1="36" x2="300" y2="236" stroke="#e0e7ec" stroke-width="1" stroke-linecap="round"/><text x="325" y="252" font-size="11" fill="#5b6b78" text-anchor="middle">f4</text><line x1="350" y1="36" x2="350" y2="236" stroke="#e0e7ec" stroke-width="1" stroke-linecap="round"/><text x="375" y="252" font-size="11" fill="#5b6b78" text-anchor="middle">f5</text><line x1="400" y1="36" x2="400" y2="236" stroke="#e0e7ec" stroke-width="1" stroke-linecap="round"/><text x="425" y="252" font-size="11" fill="#5b6b78" text-anchor="middle">f6</text><line x1="450" y1="36" x2="450" y2="236" stroke="#e0e7ec" stroke-width="1" stroke-linecap="round"/><text x="475" y="252" font-size="11" fill="#5b6b78" text-anchor="middle">f7</text><line x1="500" y1="36" x2="500" y2="236" stroke="#e0e7ec" stroke-width="1" stroke-linecap="round"/><text x="525" y="252" font-size="11" fill="#5b6b78" text-anchor="middle">f8</text><line x1="550" y1="36" x2="550" y2="236" stroke="#e0e7ec" stroke-width="1" stroke-linecap="round"/><text x="575" y="252" font-size="11" fill="#5b6b78" text-anchor="middle">f9</text><line x1="600" y1="36" x2="600" y2="236" stroke="#e0e7ec" stroke-width="1" stroke-linecap="round"/><text x="625" y="252" font-size="11" fill="#5b6b78" text-anchor="middle">f10</text><line x1="650" y1="36" x2="650" y2="236" stroke="#e0e7ec" stroke-width="1" stroke-linecap="round"/><text x="675" y="252" font-size="11" fill="#5b6b78" text-anchor="middle">f11</text><line x1="700" y1="36" x2="700" y2="236" stroke="#e0e7ec" stroke-width="1" stroke-linecap="round"/><text x="725" y="252" font-size="11" fill="#5b6b78" text-anchor="middle">f12</text><rect x="250" y="48" width="360.0" height="26" fill="#cfe0ef" stroke="#2e5a80" stroke-width="2" rx="4"/><text x="430" y="66" font-size="13" fill="#2e5a80" text-anchor="middle" font-weight="bold">held</text><circle cx="254" cy="128" r="8" fill="#c0693f" stroke="#c0693f" stroke-width="2.2"/><text x="254" y="156" font-size="12" fill="#c0693f" text-anchor="middle">fires once</text><circle cx="175" cy="200" r="8" fill="#fff" stroke="#9aa8b4" stroke-width="2"/><circle cx="225" cy="200" r="8" fill="#fff" stroke="#9aa8b4" stroke-width="2"/><circle cx="275" cy="200" r="8" fill="#3c8a5a" stroke="#3c8a5a" stroke-width="2"/><text x="275" y="226" font-size="11" fill="#3c8a5a" text-anchor="middle">true</text><circle cx="325" cy="200" r="8" fill="#3c8a5a" stroke="#3c8a5a" stroke-width="2"/><text x="325" y="226" font-size="11" fill="#3c8a5a" text-anchor="middle">true</text><circle cx="375" cy="200" r="8" fill="#3c8a5a" stroke="#3c8a5a" stroke-width="2"/><text x="375" y="226" font-size="11" fill="#3c8a5a" text-anchor="middle">true</text><circle cx="425" cy="200" r="8" fill="#3c8a5a" stroke="#3c8a5a" stroke-width="2"/><text x="425" y="226" font-size="11" fill="#3c8a5a" text-anchor="middle">true</text><circle cx="475" cy="200" r="8" fill="#3c8a5a" stroke="#3c8a5a" stroke-width="2"/><text x="475" y="226" font-size="11" fill="#3c8a5a" text-anchor="middle">true</text><circle cx="525" cy="200" r="8" fill="#3c8a5a" stroke="#3c8a5a" stroke-width="2"/><text x="525" y="226" font-size="11" fill="#3c8a5a" text-anchor="middle">true</text><circle cx="575" cy="200" r="8" fill="#3c8a5a" stroke="#3c8a5a" stroke-width="2"/><text x="575" y="226" font-size="11" fill="#3c8a5a" text-anchor="middle">true</text><circle cx="625" cy="200" r="8" fill="#fff" stroke="#9aa8b4" stroke-width="2"/><circle cx="675" cy="200" r="8" fill="#fff" stroke="#9aa8b4" stroke-width="2"/><circle cx="725" cy="200" r="8" fill="#fff" stroke="#9aa8b4" stroke-width="2"/></svg>
+            <div class="diagram-caption">Holding a key. The event fires a single time at the start. The state check answers yes on every frame the key remains down. Use events for one-shot actions and state for continuous ones.</div>
+        </div>
+<h4>Polling state with get_pressed</h4>
+<p><code class="code-lesson-il">pygame.key.get_pressed()</code> returns the state of every key at this instant. You index it with a key constant to ask about one key.</p>
+<div class="code-block" data-lang="python">
+<div class="code-block-header">
+<span class="code-block-filename">move_keys.py</span>
+<span class="code-block-lang">Python</span>
+</div>
+<span class="code-lesson-bl">import pygame
+
+pygame.init()
+screen = pygame.display.set_mode((640, 360))
+clock = pygame.time.Clock()
+
+SPEED = 220.0
+x, y = 300.0, 160.0
+dt = 0.0
+
+running = True
+while running:
+    for event in pygame.event.get():
+        if event.type == pygame.QUIT:
+            running = False
+
+    keys = pygame.key.get_pressed()
+    if keys[pygame.K_LEFT]:
+        x -= SPEED * dt
+    if keys[pygame.K_RIGHT]:
+        x += SPEED * dt
+    if keys[pygame.K_UP]:
+        y -= SPEED * dt
+    if keys[pygame.K_DOWN]:
+        y += SPEED * dt
+
+    screen.fill((30, 40, 60))
+    pygame.draw.rect(screen, (240, 180, 60), (int(x), int(y), 40, 40))
+    pygame.display.flip()
+    dt = clock.tick(60) / 1000
+
+pygame.quit()
+</span>
+</div>
+<div class="note warn"><strong>Heads up</strong><p><code class="code-lesson-il">get_pressed()</code> only updates when PyGame processes events. Keep calling <code class="code-lesson-il">pygame.event.get()</code> every frame even if all your input comes from <code class="code-lesson-il">get_pressed()</code>.</p></div>
+
+<h3>Part 3. The Diagonal Speed Bug</h3>
+<p>Look closely at the movement code above. Holding Right moves you 220 pixels per second. Holding Right and Down together moves you 220 right <strong>and</strong> 220 down at once. The distance covered is the length of the diagonal, which is about 311 pixels per second. Diagonal movement is 41 percent faster than straight movement.</p>
+        <div class="diagram">
+<svg viewBox="0 0 760 272" style="max-width:1140px;min-width:608px" xmlns="http://www.w3.org/2000/svg"><line x1="90" y1="40" x2="90" y2="220" stroke="#e0e7ec" stroke-width="1" stroke-linecap="round"/><line x1="90" y1="40" x2="330" y2="40" stroke="#e0e7ec" stroke-width="1" stroke-linecap="round"/><line x1="150" y1="40" x2="150" y2="220" stroke="#e0e7ec" stroke-width="1" stroke-linecap="round"/><line x1="90" y1="85" x2="330" y2="85" stroke="#e0e7ec" stroke-width="1" stroke-linecap="round"/><line x1="210" y1="40" x2="210" y2="220" stroke="#e0e7ec" stroke-width="1" stroke-linecap="round"/><line x1="90" y1="130" x2="330" y2="130" stroke="#e0e7ec" stroke-width="1" stroke-linecap="round"/><line x1="270" y1="40" x2="270" y2="220" stroke="#e0e7ec" stroke-width="1" stroke-linecap="round"/><line x1="90" y1="175" x2="330" y2="175" stroke="#e0e7ec" stroke-width="1" stroke-linecap="round"/><line x1="330" y1="40" x2="330" y2="220" stroke="#e0e7ec" stroke-width="1" stroke-linecap="round"/><line x1="90" y1="220" x2="330" y2="220" stroke="#e0e7ec" stroke-width="1" stroke-linecap="round"/><circle cx="90" cy="40" r="6" fill="#b8860b" stroke="#b8860b" stroke-width="2.2"/><line x1="90" y1="40" x2="261.9" y2="40" stroke="#2e5a80" stroke-width="2.8" stroke-linecap="round"/><polygon points="270,40 261,44.5 261,35.5" fill="#2e5a80"/><line x1="270" y1="40" x2="270" y2="166.9" stroke="#2e5a80" stroke-width="2.8" stroke-linecap="round"/><polygon points="270,175 265.5,166 274.5,166" fill="#2e5a80"/><line x1="90" y1="40" x2="260.5" y2="167.2" stroke="#b3261e" stroke-width="3" stroke-linecap="round"/><polygon points="267,172 257.1,170.2 262.5,163" fill="#b3261e"/><text x="180" y="32" font-size="13" fill="#2e5a80" text-anchor="middle" font-weight="bold">220 right</text><text x="282" y="110" font-size="13" fill="#2e5a80" text-anchor="start" font-weight="bold">220 down</text><text x="152" y="122" font-size="14" fill="#b3261e" text-anchor="middle" font-weight="bold">311 px/s</text><text x="210" y="256" font-size="14" fill="#1f3b52" text-anchor="middle" font-weight="bold">raw sum of two keys</text><line x1="470" y1="40" x2="470" y2="220" stroke="#e0e7ec" stroke-width="1" stroke-linecap="round"/><line x1="470" y1="40" x2="710" y2="40" stroke="#e0e7ec" stroke-width="1" stroke-linecap="round"/><line x1="530" y1="40" x2="530" y2="220" stroke="#e0e7ec" stroke-width="1" stroke-linecap="round"/><line x1="470" y1="85" x2="710" y2="85" stroke="#e0e7ec" stroke-width="1" stroke-linecap="round"/><line x1="590" y1="40" x2="590" y2="220" stroke="#e0e7ec" stroke-width="1" stroke-linecap="round"/><line x1="470" y1="130" x2="710" y2="130" stroke="#e0e7ec" stroke-width="1" stroke-linecap="round"/><line x1="650" y1="40" x2="650" y2="220" stroke="#e0e7ec" stroke-width="1" stroke-linecap="round"/><line x1="470" y1="175" x2="710" y2="175" stroke="#e0e7ec" stroke-width="1" stroke-linecap="round"/><line x1="710" y1="40" x2="710" y2="220" stroke="#e0e7ec" stroke-width="1" stroke-linecap="round"/><line x1="470" y1="220" x2="710" y2="220" stroke="#e0e7ec" stroke-width="1" stroke-linecap="round"/><circle cx="470" cy="40" r="6" fill="#b8860b" stroke="#b8860b" stroke-width="2.2"/><line x1="470" y1="40" x2="598.3" y2="168.3" stroke="#3c8a5a" stroke-width="3" stroke-linecap="round"/><polygon points="604,174 594.5,170.8 600.8,164.5" fill="#3c8a5a"/><line x1="470" y1="40" x2="595.9" y2="40" stroke="#9dc9ae" stroke-width="2.4" stroke-linecap="round"/><polygon points="604,40 595,44.5 595,35.5" fill="#9dc9ae"/><line x1="604" y1="40" x2="604" y2="165.9" stroke="#9dc9ae" stroke-width="2.4" stroke-linecap="round"/><polygon points="604,174 599.5,165 608.5,165" fill="#9dc9ae"/><text x="538" y="148" font-size="14" fill="#3c8a5a" text-anchor="middle" font-weight="bold">220 px/s</text><text x="540" y="256" font-size="14" fill="#1f3b52" text-anchor="middle" font-weight="bold">direction made length 1</text></svg>
+            <div class="diagram-caption">Left: two keys add two full-speed steps and the diagonal is longer. Right: after <strong>normalizing</strong>, the direction has length 1 and the diagonal runs at the same speed as every other direction.</div>
+        </div>
+<p>The fix is to gather the direction first, as a <strong>vector</strong>, shrink it to length 1 if it is longer, and only then multiply by speed and dt. PyGame ships a vector class for exactly this.</p>
+<div class="code-block" data-lang="python">
+<div class="code-block-header">
+<span class="code-block-filename">move_vector.py</span>
+<span class="code-block-lang">Python</span>
+</div>
+<span class="code-lesson-bl">import pygame
+
+pygame.init()
+screen = pygame.display.set_mode((640, 360))
+clock = pygame.time.Clock()
+
+SPEED = 220.0
+pos = pygame.Vector2(300, 160)
+dt = 0.0
+
+running = True
+while running:
+    for event in pygame.event.get():
+        if event.type == pygame.QUIT:
+            running = False
+
+    keys = pygame.key.get_pressed()
+    direction = pygame.Vector2(0, 0)
+    direction.x = keys[pygame.K_RIGHT] - keys[pygame.K_LEFT]
+    direction.y = keys[pygame.K_DOWN] - keys[pygame.K_UP]
+    if direction.length() &gt; 0:
+        direction = direction.normalize()
+    pos += direction * SPEED * dt
+
+    screen.fill((30, 40, 60))
+    pygame.draw.rect(screen, (240, 180, 60), (int(pos.x), int(pos.y), 40, 40))
+    pygame.display.flip()
+    dt = clock.tick(60) / 1000
+
+pygame.quit()
+</span>
+</div>
+<p>Two details to notice. A <code class="code-lesson-il">True</code> key counts as 1 and a <code class="code-lesson-il">False</code> key as 0, so subtracting them gives -1, 0 or 1 for each axis. And the <code class="code-lesson-il">if direction.length() &gt; 0</code> guard matters: asking for the unit vector of <code class="code-lesson-il">(0, 0)</code> has no answer and raises an error.</p>
+
+<h3>Part 4. The Mouse</h3>
+<p>The mouse works the same two ways. Events tell you about clicks and motion. State functions tell you where the mouse is right now, and which buttons are held.</p>
+        <div class="diagram">
+<svg viewBox="0 0 760 292" style="max-width:1140px;min-width:608px" xmlns="http://www.w3.org/2000/svg"><rect x="20" y="20" width="400" height="240" rx="0" fill="#1e2a3c" stroke="#2e5a80" stroke-width="2.5"/><circle cx="250" cy="130" r="5" fill="#b8860b"/><polygon points="250,130 250,156 257,150 263,162 268,159 262,148 271,148" fill="#fff" stroke="#fff" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/><line x1="20" y1="130" x2="250" y2="130" stroke="#b8860b" stroke-width="1.5" stroke-linecap="round" stroke-dasharray="5 4"/><line x1="250" y1="20" x2="250" y2="130" stroke="#b8860b" stroke-width="1.5" stroke-linecap="round" stroke-dasharray="5 4"/><text x="250" y="276" font-size="13" fill="#b8860b" text-anchor="middle" style="font-family:'Courier New',monospace">x = 230</text><text x="10" y="130" font-size="13" fill="#b8860b" text-anchor="middle" transform="rotate(-90 10 130)" style="font-family:'Courier New',monospace">y = 110</text><text x="560" y="52" font-size="15" fill="#2e5a80" text-anchor="middle" font-weight="bold">get_pos()</text><text x="560" y="76" font-size="14" fill="#1f3b52" text-anchor="middle" style="font-family:'Courier New',monospace">(230, 110)</text><text x="560" y="112" font-size="15" fill="#2e5a80" text-anchor="middle" font-weight="bold">get_pressed()</text><text x="560" y="136" font-size="13" fill="#1f3b52" text-anchor="middle" style="font-family:'Courier New',monospace">(True, False, False)</text><text x="560" y="160" font-size="12" fill="#5b6b78" text-anchor="middle">left, middle, right</text><text x="560" y="196" font-size="15" fill="#2e5a80" text-anchor="middle" font-weight="bold">get_rel()</text><text x="560" y="220" font-size="14" fill="#1f3b52" text-anchor="middle" style="font-family:'Courier New',monospace">(5, -3)</text><text x="560" y="240" font-size="12" fill="#5b6b78" text-anchor="middle">movement since last call</text></svg>
+            <div class="diagram-caption">The mouse is a point inside the window, measured in the same top-left pixel coordinates as drawing. The state functions answer the three questions games ask most.</div>
+        </div>
+<div class="code-block" data-lang="python">
+<div class="code-block-header">
+<span class="code-block-filename">mouse_follow.py</span>
+<span class="code-block-lang">Python</span>
+</div>
+<span class="code-lesson-bl">import pygame
+
+pygame.init()
+screen = pygame.display.set_mode((640, 360))
+clock = pygame.time.Clock()
+trail = []
+
+running = True
+while running:
+    for event in pygame.event.get():
+        if event.type == pygame.QUIT:
+            running = False
+        elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 3:
+            trail.clear()
+
+    mouse_pos = pygame.mouse.get_pos()
+    if pygame.mouse.get_pressed()[0]:
+        trail.append(mouse_pos)
+
+    screen.fill((30, 40, 60))
+    for p in trail:
+        pygame.draw.circle(screen, (240, 180, 60), p, 6)
+    pygame.draw.circle(screen, (255, 255, 255), mouse_pos, 10, 2)
+    pygame.display.flip()
+    clock.tick(60)
+
+pygame.quit()
+</span>
+</div>
+
+<h3>Part 5. Separate What the Player Wants from What the Key Is</h3>
+<p>Code like <code class="code-lesson-il">if keys[pygame.K_LEFT]</code> hard-wires one physical key into your game rules. What if a player prefers A and D, or a gamepad? The standard fix is an extra layer: translate raw input into <strong>actions</strong> such as move left or jump, then let the game react to actions only.</p>
+        <div class="diagram">
+<svg viewBox="0 0 760 284" style="max-width:1140px;min-width:608px" xmlns="http://www.w3.org/2000/svg"><text x="130" y="22" font-size="14" fill="#5b6b78" text-anchor="middle" font-weight="bold">devices</text><text x="380" y="22" font-size="14" fill="#2e5a80" text-anchor="middle" font-weight="bold">action layer</text><text x="630" y="22" font-size="14" fill="#3c8a5a" text-anchor="middle" font-weight="bold">game rules</text><rect x="20" y="40" width="220" height="38" rx="8" fill="#f2f5f7" stroke="#5b6b78" stroke-width="2"/><text x="130" y="63.8" font-size="14" fill="#1f3b52" text-anchor="middle" font-weight="bold">Left arrow</text><line x1="242" y1="59" x2="293.7" y2="87.5" stroke="#5b6b78" stroke-width="2" stroke-linecap="round"/><polygon points="300,91 291.1,90.6 294.9,83.6" fill="#5b6b78"/><rect x="20" y="94" width="220" height="38" rx="8" fill="#f2f5f7" stroke="#5b6b78" stroke-width="2"/><text x="130" y="117.8" font-size="14" fill="#1f3b52" text-anchor="middle" font-weight="bold">A key</text><line x1="242" y1="113" x2="293.3" y2="93.6" stroke="#5b6b78" stroke-width="2" stroke-linecap="round"/><polygon points="300,91 293.9,97.6 291.1,90.1" fill="#5b6b78"/><rect x="20" y="148" width="220" height="38" rx="8" fill="#f2f5f7" stroke="#5b6b78" stroke-width="2"/><text x="130" y="171.8" font-size="14" fill="#1f3b52" text-anchor="middle" font-weight="bold">Gamepad stick left</text><line x1="242" y1="167" x2="295.6" y2="96.7" stroke="#5b6b78" stroke-width="2" stroke-linecap="round"/><polygon points="300,91 298.3,99.8 292,94.9" fill="#5b6b78"/><rect x="300" y="70" width="160" height="42" rx="8" fill="#eaf1f7" stroke="#2e5a80" stroke-width="2"/><text x="380" y="96.1" font-size="15" fill="#1f3b52" text-anchor="middle" font-weight="bold" style="font-family:'Courier New',monospace">move_left</text><rect x="300" y="140" width="160" height="42" rx="8" fill="#eaf1f7" stroke="#2e5a80" stroke-width="2"/><text x="380" y="166.1" font-size="15" fill="#1f3b52" text-anchor="middle" font-weight="bold" style="font-family:'Courier New',monospace">jump</text><rect x="540" y="70" width="200" height="42" rx="8" fill="#e6f3ea" stroke="#3c8a5a" stroke-width="2"/><text x="640" y="95.8" font-size="14" fill="#1f3b52" text-anchor="middle" font-weight="bold" style="font-family:'Courier New',monospace">x -= speed * dt</text><rect x="540" y="140" width="200" height="42" rx="8" fill="#e6f3ea" stroke="#3c8a5a" stroke-width="2"/><text x="640" y="165.8" font-size="14" fill="#1f3b52" text-anchor="middle" font-weight="bold" style="font-family:'Courier New',monospace">vy = JUMP_SPEED</text><line x1="462" y1="91" x2="529.9" y2="91" stroke="#2e5a80" stroke-width="2.2" stroke-linecap="round"/><polygon points="538,91 529,95.5 529,86.5" fill="#2e5a80"/><line x1="462" y1="161" x2="529.9" y2="161" stroke="#2e5a80" stroke-width="2.2" stroke-linecap="round"/><polygon points="538,161 529,165.5 529,156.5" fill="#2e5a80"/><rect x="20" y="202" width="220" height="38" rx="8" fill="#f2f5f7" stroke="#5b6b78" stroke-width="2"/><text x="130" y="225.8" font-size="14" fill="#1f3b52" text-anchor="middle" font-weight="bold">Space key</text><line x1="242" y1="221" x2="292.8" y2="172.9" stroke="#5b6b78" stroke-width="2" stroke-linecap="round"/><polygon points="298,168 294.9,176.4 289.4,170.6" fill="#5b6b78"/><text x="380" y="268" font-size="14" fill="#1f3b52" text-anchor="middle" font-weight="bold">Rebinding keys changes only the left half. The rules on the right never change.</text></svg>
+            <div class="diagram-caption">An action layer keeps the game rules free of device details. Engines call this an input map. You will meet it again as Godot's Input Map and Unity's Input System.</div>
+        </div>
+<div class="code-block" data-lang="python">
+<div class="code-block-header">
+<span class="code-block-filename">actions.py</span>
+<span class="code-block-lang">Python</span>
+</div>
+<span class="code-lesson-bl">import pygame
+
+BINDINGS = {
+    "move_left": [pygame.K_LEFT, pygame.K_a],
+    "move_right": [pygame.K_RIGHT, pygame.K_d],
+    "move_up": [pygame.K_UP, pygame.K_w],
+    "move_down": [pygame.K_DOWN, pygame.K_s],
+}
+
+
+def action_down(keys, action):
+    return any(keys[k] for k in BINDINGS[action])
+
+
+def move_vector(keys):
+    v = pygame.Vector2(
+        action_down(keys, "move_right") - action_down(keys, "move_left"),
+        action_down(keys, "move_down") - action_down(keys, "move_up"),
+    )
+    return v.normalize() if v.length() &gt; 0 else v
+
+
+pygame.init()
+screen = pygame.display.set_mode((640, 360))
+clock = pygame.time.Clock()
+pos = pygame.Vector2(300, 160)
+dt = 0.0
+
+running = True
+while running:
+    for event in pygame.event.get():
+        if event.type == pygame.QUIT:
+            running = False
+
+    pos += move_vector(pygame.key.get_pressed()) * 220 * dt
+
+    screen.fill((30, 40, 60))
+    pygame.draw.rect(screen, (240, 180, 60), (int(pos.x), int(pos.y), 40, 40))
+    pygame.display.flip()
+    dt = clock.tick(60) / 1000
+
+pygame.quit()
+</span>
+</div>
+<p>Arrow keys and WASD now both work, and the movement code never mentions a specific key. Changing the controls means editing a dictionary, not hunting through the game.</p>
+
+<h3>Part 6. Which Tool for Which Job</h3>
+        <div class="diagram">
+<svg viewBox="0 0 760 292" style="max-width:1140px;min-width:608px" xmlns="http://www.w3.org/2000/svg"><rect x="20" y="20" width="340" height="40" rx="8" fill="#fbece3" stroke="#c0693f" stroke-width="2"/><text x="190" y="44.8" font-size="14" fill="#1f3b52" text-anchor="middle" font-weight="bold">EVENT (KEYDOWN, MOUSEBUTTONDOWN)</text><rect x="400" y="20" width="340" height="40" rx="8" fill="#e6f3ea" stroke="#3c8a5a" stroke-width="2"/><text x="570" y="44.8" font-size="14" fill="#1f3b52" text-anchor="middle" font-weight="bold">STATE (get_pressed, get_pos)</text><rect x="20" y="76" width="340" height="36" rx="8" fill="#fff" stroke="#c0693f" stroke-width="1.8"/><text x="190" y="98.8" font-size="14" fill="#1f3b52" text-anchor="middle">jump, shoot, interact</text><rect x="400" y="76" width="340" height="36" rx="8" fill="#fff" stroke="#3c8a5a" stroke-width="1.8"/><text x="570" y="98.8" font-size="14" fill="#1f3b52" text-anchor="middle">walk or run while held</text><rect x="20" y="122" width="340" height="36" rx="8" fill="#fff" stroke="#c0693f" stroke-width="1.8"/><text x="190" y="144.8" font-size="14" fill="#1f3b52" text-anchor="middle">open the pause menu</text><rect x="400" y="122" width="340" height="36" rx="8" fill="#fff" stroke="#3c8a5a" stroke-width="1.8"/><text x="570" y="144.8" font-size="14" fill="#1f3b52" text-anchor="middle">steer a vehicle</text><rect x="20" y="168" width="340" height="36" rx="8" fill="#fff" stroke="#c0693f" stroke-width="1.8"/><text x="190" y="190.8" font-size="14" fill="#1f3b52" text-anchor="middle">click a button</text><rect x="400" y="168" width="340" height="36" rx="8" fill="#fff" stroke="#3c8a5a" stroke-width="1.8"/><text x="570" y="190.8" font-size="14" fill="#1f3b52" text-anchor="middle">aim at the mouse</text><rect x="20" y="214" width="340" height="36" rx="8" fill="#fff" stroke="#c0693f" stroke-width="1.8"/><text x="190" y="236.8" font-size="14" fill="#1f3b52" text-anchor="middle">type text into a name box</text><rect x="400" y="214" width="340" height="36" rx="8" fill="#fff" stroke="#3c8a5a" stroke-width="1.8"/><text x="570" y="236.8" font-size="14" fill="#1f3b52" text-anchor="middle">charge a power meter</text><text x="190" y="276" font-size="14" fill="#c0693f" text-anchor="middle" font-weight="bold">"something just happened"</text><text x="570" y="276" font-size="14" fill="#3c8a5a" text-anchor="middle" font-weight="bold">"is it happening right now?"</text></svg>
+            <div class="diagram-caption">Pick events for one-shot actions and state for anything continuous. Using state for a jump would fire it on every frame the key is held.</div>
+        </div>
+<div class="note try"><strong>Check yourself</strong><p>1. A player holds Space for one second. How many KEYDOWN events fire? How many frames report the key as pressed at 60 FPS?</p><p>2. Why does normalizing the direction matter?</p><p>3. Why is <code class="code-lesson-il">if direction.length() &gt; 0</code> needed before <code class="code-lesson-il">normalize()</code>?</p></div>
+<details><summary>Show suggested answers</summary><p>1. One KEYDOWN event. About 60 frames report it as pressed.</p><p>2. Without it, diagonal movement is about 41 percent faster than straight movement.</p><p>3. A zero vector has no direction, so asking PyGame to normalize it raises an error.</p></details>
+
+<h3>Key Ideas</h3>
+<ul><li><code class="code-lesson-il">pygame.event.get()</code> returns the <strong>events</strong> since last frame: things that happened.</li><li><code class="code-lesson-il">get_pressed()</code> and <code class="code-lesson-il">get_pos()</code> report <strong>state</strong>: how things are right now.</li><li>Events for one-shot actions, state for continuous actions.</li><li>Collect direction as a vector and <strong>normalize</strong> it so diagonals are not faster.</li><li>Map devices to <strong>actions</strong> so game rules never name a specific key.</li></ul>
+    </body>
+</html>

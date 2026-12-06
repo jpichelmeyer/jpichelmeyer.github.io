@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8">
+        <title>CSC 2710</title>
+        <link rel="stylesheet" href="../../styles/lessons_shared.css">
+        <link rel="stylesheet" href="../../styles/lessons_bars.css">
+        <style>
+            .diagram svg text { font-family: Arial, Helvetica, sans-serif; }
+            .diagram { overflow-x: auto; }
+            .diagram-caption { font-size: 0.95em; line-height: 1.5; }
+            details { margin: 10px 0; }
+            details > summary { cursor: pointer; font-weight: bold; padding: 4px 0; }
+            .note { margin: 18px 0 22px; padding: 12px 18px; background: #eaf1f7; border-left: 6px solid #2e5a80; border-radius: 6px; }
+            .note p:last-child { margin-bottom: 0; }
+            .note.warn { background: #fbece3; border-left-color: #c0693f; }
+            .note.try { background: #e6f3ea; border-left-color: #3c8a5a; }
+            .note.cs { background: #efe9f7; border-left-color: #6b4aa8; }
+            .note > strong:first-child { display: block; margin-bottom: 4px; }
+        </style>
+    </head>
+
+    <body>
+<p>In the last lesson you built your own entity list, with an <code class="code-lesson-il">alive</code> flag and a sweep at the end of every frame. That pattern is so common that PyGame ships a ready-made version of it: <code class="code-lesson-il">pygame.sprite.Sprite</code> and <code class="code-lesson-il">pygame.sprite.Group</code>. Learning them saves code, and it also shows a general lesson about frameworks: they package the habits you would have invented anyway.</p>
+
+<h3>Part 1. A Sprite Is an Image Plus a Rect</h3>
+<p>A <strong>sprite</strong> is a game object with a picture and a position. PyGame's <code class="code-lesson-il">Sprite</code> class is a small base class that asks only for two attributes: <code class="code-lesson-il">self.image</code>, a Surface to draw, and <code class="code-lesson-il">self.rect</code>, a Rect that says where. Everything else is up to you.</p>
+        <div class="diagram">
+<svg viewBox="0 0 760 256" style="max-width:1140px;min-width:608px" xmlns="http://www.w3.org/2000/svg"><rect x="20" y="20" width="380" height="220" rx="10" fill="#fff" stroke="#2e5a80" stroke-width="2.5"/><rect x="20" y="20" width="380" height="36" rx="8" fill="#2e5a80" stroke="#2e5a80" stroke-width="2"/><text x="210" y="42.8" font-size="14" fill="#fff" text-anchor="middle" font-weight="bold" style="font-family:'Courier New',monospace">class Coin(pygame.sprite.Sprite)</text><rect x="44" y="78" width="150" height="60" rx="8" fill="#e6f3ea" stroke="#3c8a5a" stroke-width="2"/><text x="119" y="113.1" font-size="15" fill="#1f3b52" text-anchor="middle" font-weight="bold" style="font-family:'Courier New',monospace">self.image</text><text x="119" y="160" font-size="12.5" fill="#3c8a5a" text-anchor="middle">a Surface: what it looks like</text><rect x="226" y="78" width="150" height="60" rx="8" fill="#fbece3" stroke="#c0693f" stroke-width="2"/><text x="301" y="113.1" font-size="15" fill="#1f3b52" text-anchor="middle" font-weight="bold" style="font-family:'Courier New',monospace">self.rect</text><text x="301" y="160" font-size="12.5" fill="#c0693f" text-anchor="middle">a Rect: where it is</text><rect x="44" y="184" width="332" height="40" rx="8" fill="#fff4d6" stroke="#b8860b" stroke-width="2"/><text x="210" y="208.4" font-size="13" fill="#1f3b52" text-anchor="middle" font-weight="bold" style="font-family:'Courier New',monospace">update(self, *args)   your behavior</text><line x1="402" y1="130" x2="453.9" y2="130" stroke="#1f3b52" stroke-width="2.4" stroke-linecap="round"/><polygon points="462,130 453,134.5 453,125.5" fill="#1f3b52"/><rect x="464" y="40" width="270" height="170" rx="8" fill="#d6ebc8" stroke="#9aa8b4" stroke-width="1.5"/><circle cx="580" cy="130" r="26" fill="#f0b43c" stroke="#b8860b" stroke-width="2.5"/><rect x="554" y="104" width="52" height="52" fill="none" stroke="#c0693f" stroke-width="2" stroke-dasharray="5 3"/><text x="599" y="232" font-size="12.5" fill="#5b6b78" text-anchor="middle">image is drawn at rect.topleft</text></svg>
+            <div class="diagram-caption">A sprite owns an image and a rect. The rect decides where the image is drawn, and later it also decides what the sprite can collide with.</div>
+        </div>
+<div class="code-block" data-lang="python">
+<div class="code-block-header">
+<span class="code-block-filename">coin_sprite.py</span>
+<span class="code-block-lang">Python</span>
+</div>
+<span class="code-lesson-bl">import pygame
+
+
+class Coin(pygame.sprite.Sprite):
+    def __init__(self, center):
+        super().__init__()
+        self.image = pygame.Surface((30, 30), pygame.SRCALPHA)
+        pygame.draw.circle(self.image, (240, 180, 60), (15, 15), 15)
+        self.rect = self.image.get_rect(center=center)
+</span>
+</div>
+<p>The call <code class="code-lesson-il">super().__init__()</code> runs the base class constructor, which sets up the group bookkeeping the sprite needs. Forget it and PyGame will complain the first time you add the sprite to a group.</p>
+
+<h3>Part 2. A Group Is a Managed List</h3>
+<p>A <strong>Group</strong> holds sprites and does the things your own entity list did, in a few well-tested lines. Create one, add sprites to it, and call two methods each frame.</p>
+        <div class="diagram">
+<svg viewBox="0 0 760 266" style="max-width:1140px;min-width:608px" xmlns="http://www.w3.org/2000/svg"><rect x="20" y="20" width="290" height="230" rx="12" fill="#eaf1f7" stroke="#2e5a80" stroke-width="2.5"/><text x="165" y="44" font-size="14" fill="#2e5a80" text-anchor="middle" font-weight="bold">pygame.sprite.Group()</text><rect x="44" y="64" width="110" height="46" rx="8" fill="#fff4d6" stroke="#b8860b" stroke-width="2"/><text x="99" y="91.8" font-size="14" fill="#1f3b52" text-anchor="middle" font-weight="bold">player</text><rect x="174" y="64" width="110" height="46" rx="8" fill="#fff4d6" stroke="#b8860b" stroke-width="2"/><text x="229" y="91.8" font-size="14" fill="#1f3b52" text-anchor="middle" font-weight="bold">coin</text><rect x="44" y="128" width="110" height="46" rx="8" fill="#fff4d6" stroke="#b8860b" stroke-width="2"/><text x="99" y="155.8" font-size="14" fill="#1f3b52" text-anchor="middle" font-weight="bold">coin</text><rect x="174" y="128" width="110" height="46" rx="8" fill="#fbece3" stroke="#c0693f" stroke-width="2"/><text x="229" y="155.8" font-size="14" fill="#1f3b52" text-anchor="middle" font-weight="bold">enemy</text><rect x="44" y="190" width="240" height="40" rx="6" fill="#fff" stroke="#2e5a80" stroke-width="1.5"/><text x="164" y="214.2" font-size="12.5" fill="#1f3b52" text-anchor="middle" style="font-family:'Courier New',monospace">add  remove  empty  sprites()</text><rect x="380" y="40" width="360" height="50" rx="8" fill="#e6f3ea" stroke="#3c8a5a" stroke-width="2"/><text x="560" y="70.1" font-size="15" fill="#1f3b52" text-anchor="middle" font-weight="bold" style="font-family:'Courier New',monospace">group.update(dt)</text><text x="560" y="112" font-size="13" fill="#5b6b78" text-anchor="middle">calls sprite.update(dt) on each member</text><rect x="380" y="150" width="360" height="50" rx="8" fill="#fbece3" stroke="#c0693f" stroke-width="2"/><text x="560" y="180.1" font-size="15" fill="#1f3b52" text-anchor="middle" font-weight="bold" style="font-family:'Courier New',monospace">group.draw(screen)</text><text x="560" y="222" font-size="13" fill="#5b6b78" text-anchor="middle">blits each member's image at its rect</text><line x1="312" y1="65" x2="369.9" y2="65" stroke="#3c8a5a" stroke-width="2.4" stroke-linecap="round"/><polygon points="378,65 369,69.5 369,60.5" fill="#3c8a5a"/><line x1="312" y1="175" x2="369.9" y2="175" stroke="#c0693f" stroke-width="2.4" stroke-linecap="round"/><polygon points="378,175 369,179.5 369,170.5" fill="#c0693f"/></svg>
+            <div class="diagram-caption">A Group is a container with two bulk actions. Everything you stored in your own list, and both of the loops over it, become one call each.</div>
+        </div>
+<p><code class="code-lesson-il">Group.update(*args)</code> passes whatever arguments you give it straight along to each sprite's own <code class="code-lesson-il">update</code> method, so <code class="code-lesson-il">group.update(dt)</code> calls <code class="code-lesson-il">sprite.update(dt)</code> on every member.</p>
+
+<h3>Part 3. Groups Are Many to Many</h3>
+<p>Here is the feature that makes groups worth learning. A sprite can belong to <strong>several groups at once</strong>, and a group can hold any number of sprites. Groups are not folders that own things, they are labels you attach to things. A bullet can be in <code class="code-lesson-il">all_sprites</code> (so it is updated and drawn) and also in <code class="code-lesson-il">bullets</code> (so you can ask about bullets specifically).</p>
+        <div class="diagram">
+<svg viewBox="0 0 760 346" style="max-width:1140px;min-width:608px" xmlns="http://www.w3.org/2000/svg"><rect x="60" y="14" width="160" height="40" rx="8" fill="#eaf1f7" stroke="#2e5a80" stroke-width="2.5"/><text x="140" y="38.8" font-size="14" fill="#1f3b52" text-anchor="middle" font-weight="bold" style="font-family:'Courier New',monospace">all_sprites</text><rect x="300" y="14" width="160" height="40" rx="8" fill="#fbece3" stroke="#c0693f" stroke-width="2.5"/><text x="380" y="38.8" font-size="14" fill="#1f3b52" text-anchor="middle" font-weight="bold" style="font-family:'Courier New',monospace">enemies</text><rect x="540" y="14" width="160" height="40" rx="8" fill="#fff4d6" stroke="#b8860b" stroke-width="2.5"/><text x="620" y="38.8" font-size="14" fill="#1f3b52" text-anchor="middle" font-weight="bold" style="font-family:'Courier New',monospace">bullets</text><rect x="10" y="86" width="4" height="4" rx="8" fill="none" stroke="none" stroke-width="2"/><line x1="140" y1="54" x2="140" y2="60" stroke="#5b6b78" stroke-width="0.1" stroke-linecap="round"/><circle cx="140" cy="102" r="11" fill="#2e5a80" stroke="#2e5a80" stroke-width="2"/><circle cx="380" cy="102" r="11" fill="#fff" stroke="#cfd9e1" stroke-width="1.5"/><circle cx="620" cy="102" r="11" fill="#fff" stroke="#cfd9e1" stroke-width="1.5"/><text x="30" y="107" font-size="14" fill="#1f3b52" text-anchor="start" font-weight="bold">player</text><rect x="10" y="132" width="4" height="4" rx="8" fill="none" stroke="none" stroke-width="2"/><line x1="140" y1="54" x2="140" y2="60" stroke="#5b6b78" stroke-width="0.1" stroke-linecap="round"/><line x1="380" y1="54" x2="380" y2="60" stroke="#5b6b78" stroke-width="0.1" stroke-linecap="round"/><circle cx="140" cy="148" r="11" fill="#2e5a80" stroke="#2e5a80" stroke-width="2"/><circle cx="380" cy="148" r="11" fill="#c0693f" stroke="#c0693f" stroke-width="2"/><circle cx="620" cy="148" r="11" fill="#fff" stroke="#cfd9e1" stroke-width="1.5"/><text x="30" y="153" font-size="14" fill="#1f3b52" text-anchor="start" font-weight="bold">enemy 1</text><rect x="10" y="178" width="4" height="4" rx="8" fill="none" stroke="none" stroke-width="2"/><line x1="140" y1="54" x2="140" y2="60" stroke="#5b6b78" stroke-width="0.1" stroke-linecap="round"/><line x1="380" y1="54" x2="380" y2="60" stroke="#5b6b78" stroke-width="0.1" stroke-linecap="round"/><circle cx="140" cy="194" r="11" fill="#2e5a80" stroke="#2e5a80" stroke-width="2"/><circle cx="380" cy="194" r="11" fill="#c0693f" stroke="#c0693f" stroke-width="2"/><circle cx="620" cy="194" r="11" fill="#fff" stroke="#cfd9e1" stroke-width="1.5"/><text x="30" y="199" font-size="14" fill="#1f3b52" text-anchor="start" font-weight="bold">enemy 2</text><rect x="10" y="224" width="4" height="4" rx="8" fill="none" stroke="none" stroke-width="2"/><line x1="140" y1="54" x2="140" y2="60" stroke="#5b6b78" stroke-width="0.1" stroke-linecap="round"/><line x1="620" y1="54" x2="620" y2="60" stroke="#5b6b78" stroke-width="0.1" stroke-linecap="round"/><circle cx="140" cy="240" r="11" fill="#2e5a80" stroke="#2e5a80" stroke-width="2"/><circle cx="380" cy="240" r="11" fill="#fff" stroke="#cfd9e1" stroke-width="1.5"/><circle cx="620" cy="240" r="11" fill="#b8860b" stroke="#b8860b" stroke-width="2"/><text x="30" y="245" font-size="14" fill="#1f3b52" text-anchor="start" font-weight="bold">bullet 1</text><rect x="10" y="270" width="4" height="4" rx="8" fill="none" stroke="none" stroke-width="2"/><line x1="140" y1="54" x2="140" y2="60" stroke="#5b6b78" stroke-width="0.1" stroke-linecap="round"/><line x1="620" y1="54" x2="620" y2="60" stroke="#5b6b78" stroke-width="0.1" stroke-linecap="round"/><circle cx="140" cy="286" r="11" fill="#2e5a80" stroke="#2e5a80" stroke-width="2"/><circle cx="380" cy="286" r="11" fill="#fff" stroke="#cfd9e1" stroke-width="1.5"/><circle cx="620" cy="286" r="11" fill="#b8860b" stroke="#b8860b" stroke-width="2"/><text x="30" y="291" font-size="14" fill="#1f3b52" text-anchor="start" font-weight="bold">bullet 2</text><line x1="10" y1="88" x2="750" y2="88" stroke="#cfd9e1" stroke-width="1" stroke-linecap="round"/><text x="380" y="330" font-size="13" fill="#5b6b78" text-anchor="middle" font-weight="bold">A filled dot means the sprite is a member of that group.</text></svg>
+            <div class="diagram-caption">Membership as a table. Every sprite is in <code class="code-lesson-il">all_sprites</code>, so one call updates and draws them all. The other groups are views you can use for special questions, such as who got hit.</div>
+        </div>
+<div class="code-block" data-lang="python">
+<div class="code-block-header">
+<span class="code-block-filename">groups_demo.py</span>
+<span class="code-block-lang">Python</span>
+</div>
+<span class="code-lesson-bl">import pygame
+
+pygame.init()
+
+all_sprites = pygame.sprite.Group()
+enemies = pygame.sprite.Group()
+bullets = pygame.sprite.Group()
+
+
+class Box(pygame.sprite.Sprite):
+    def __init__(self, color, pos, *groups):
+        super().__init__(*groups)
+        self.image = pygame.Surface((24, 24))
+        self.image.fill(color)
+        self.rect = self.image.get_rect(center=pos)
+
+
+Box((220, 90, 80), (100, 50), all_sprites, enemies)
+Box((220, 90, 80), (200, 50), all_sprites, enemies)
+Box((255, 255, 255), (150, 300), all_sprites, bullets)
+
+print("everything:", len(all_sprites))
+print("enemies:", len(enemies))
+print("bullets:", len(bullets))
+</span>
+</div>
+<p>Passing the groups to <code class="code-lesson-il">super().__init__(*groups)</code> is a neat shortcut: the sprite adds itself to each group as it is created.</p>
+
+<h3>Part 4. kill() Does the Sweep for You</h3>
+<p>Last lesson's <strong>mark, then sweep</strong> rule exists because removing a thing from a list in the middle of a loop is dangerous. <code class="code-lesson-il">Sprite.kill()</code> is the framework's version of the fix. Calling <code class="code-lesson-il">self.kill()</code> removes the sprite from <strong>every group at once</strong>, and it is always safe to do while <code class="code-lesson-il">group.update()</code> is running, because <code class="code-lesson-il">Group.update</code> loops over a copy of its members.</p>
+        <div class="diagram">
+<svg viewBox="0 0 760 252" style="max-width:1140px;min-width:608px" xmlns="http://www.w3.org/2000/svg"><text x="190" y="22" font-size="15" fill="#1f3b52" text-anchor="middle" font-weight="bold">before B.kill()</text><rect x="20" y="36" width="220" height="110" rx="10" fill="#eaf1f7" stroke="#2e5a80" stroke-width="2"/><text x="130" y="56" font-size="13" fill="#2e5a80" text-anchor="middle" font-weight="bold">all_sprites</text><rect x="256" y="36" width="114" height="110" rx="10" fill="#fff4d6" stroke="#b8860b" stroke-width="2"/><text x="313" y="56" font-size="13" fill="#b8860b" text-anchor="middle" font-weight="bold">bullets</text><rect x="34" y="80" width="42" height="40" rx="6" fill="#fff" stroke="#9aa8b4" stroke-width="1.5"/><text x="55" y="104.8" font-size="14" fill="#1f3b52" text-anchor="middle" font-weight="bold">A</text><rect x="84" y="80" width="42" height="40" rx="6" fill="#fff" stroke="#9aa8b4" stroke-width="1.5"/><text x="105" y="104.8" font-size="14" fill="#1f3b52" text-anchor="middle" font-weight="bold">B</text><rect x="134" y="80" width="42" height="40" rx="6" fill="#fff" stroke="#9aa8b4" stroke-width="1.5"/><text x="155" y="104.8" font-size="14" fill="#1f3b52" text-anchor="middle" font-weight="bold">C</text><rect x="184" y="80" width="42" height="40" rx="6" fill="#fff" stroke="#9aa8b4" stroke-width="1.5"/><text x="205" y="104.8" font-size="14" fill="#1f3b52" text-anchor="middle" font-weight="bold">D</text><rect x="270" y="80" width="42" height="40" rx="6" fill="#fff" stroke="#9aa8b4" stroke-width="1.5"/><text x="291" y="104.8" font-size="14" fill="#1f3b52" text-anchor="middle" font-weight="bold">B</text><text x="570" y="22" font-size="15" fill="#b3261e" text-anchor="middle" font-weight="bold">after B.kill()</text><rect x="400" y="36" width="220" height="110" rx="10" fill="#eaf1f7" stroke="#2e5a80" stroke-width="2"/><text x="510" y="56" font-size="13" fill="#2e5a80" text-anchor="middle" font-weight="bold">all_sprites</text><rect x="636" y="36" width="114" height="110" rx="10" fill="#fff4d6" stroke="#b8860b" stroke-width="2"/><text x="693" y="56" font-size="13" fill="#b8860b" text-anchor="middle" font-weight="bold">bullets</text><rect x="414" y="80" width="42" height="40" rx="6" fill="#fff" stroke="#9aa8b4" stroke-width="1.5"/><text x="435" y="104.8" font-size="14" fill="#1f3b52" text-anchor="middle" font-weight="bold">A</text><rect x="464" y="80" width="42" height="40" rx="6" fill="#fff" stroke="#9aa8b4" stroke-width="1.5"/><text x="485" y="104.8" font-size="14" fill="#1f3b52" text-anchor="middle" font-weight="bold">C</text><rect x="514" y="80" width="42" height="40" rx="6" fill="#fff" stroke="#9aa8b4" stroke-width="1.5"/><text x="535" y="104.8" font-size="14" fill="#1f3b52" text-anchor="middle" font-weight="bold">D</text><text x="693" y="106" font-size="12.5" fill="#5b6b78" text-anchor="middle">empty</text><rect x="100" y="170" width="560" height="66" rx="8" fill="#fbe9e7" stroke="#b3261e" stroke-width="2"/><text x="380" y="196" font-size="15" fill="#b3261e" text-anchor="middle" font-weight="bold" style="font-family:'Courier New',monospace">bullet_b.kill()</text><text x="380" y="220" font-size="13" fill="#1f3b52" text-anchor="middle">B leaves every group it was in, in one step</text></svg>
+            <div class="diagram-caption">One call removes the sprite from all of its groups. No flag, no manual sweep, and no skipped entities.</div>
+        </div>
+<div class="note warn"><strong>Careful</strong><p><code class="code-lesson-il">kill()</code> removes a sprite from its groups. It does <strong>not</strong> delete the Python object, which lives on as long as something still refers to it. Usually that does not matter, because nothing refers to it.</p></div>
+
+<h3>Part 5. Putting Them to Work</h3>
+<p>Here is last lesson's player, bullets and falling enemies rewritten with sprites and groups. It is shorter, and there is no sweep and no list-rebuild line at all. Notice that the bullet and enemy classes now kill themselves when they leave the screen.</p>
+<div class="code-block" data-lang="python">
+<div class="code-block-header">
+<span class="code-block-filename">sprites_game.py</span>
+<span class="code-block-lang">Python</span>
+</div>
+<span class="code-lesson-bl">import random
+import pygame
+
+pygame.init()
+screen = pygame.display.set_mode((640, 360))
+clock = pygame.time.Clock()
+
+all_sprites = pygame.sprite.Group()
+enemies = pygame.sprite.Group()
+bullets = pygame.sprite.Group()
+
+
+class Player(pygame.sprite.Sprite):
+    def __init__(self):
+        super().__init__(all_sprites)
+        self.image = pygame.Surface((34, 28), pygame.SRCALPHA)
+        pygame.draw.polygon(self.image, (240, 180, 60), [(17, 0), (0, 28), (34, 28)])
+        self.rect = self.image.get_rect(midbottom=(320, 350))
+        self.x = float(self.rect.centerx)
+
+    def update(self, dt):
+        keys = pygame.key.get_pressed()
+        self.x += (keys[pygame.K_RIGHT] - keys[pygame.K_LEFT]) * 260 * dt
+        self.x = max(20, min(620, self.x))
+        self.rect.centerx = round(self.x)
+
+
+class Bullet(pygame.sprite.Sprite):
+    def __init__(self, pos):
+        super().__init__(all_sprites, bullets)
+        self.image = pygame.Surface((8, 14))
+        self.image.fill((255, 255, 255))
+        self.rect = self.image.get_rect(midbottom=pos)
+        self.y = float(self.rect.y)
+
+    def update(self, dt):
+        self.y -= 420 * dt
+        self.rect.y = round(self.y)
+        if self.rect.bottom &lt; 0:
+            self.kill()
+
+
+class Enemy(pygame.sprite.Sprite):
+    def __init__(self, x):
+        super().__init__(all_sprites, enemies)
+        self.image = pygame.Surface((30, 30))
+        self.image.fill((220, 90, 80))
+        self.rect = self.image.get_rect(center=(x, -20))
+        self.y = float(self.rect.y)
+
+    def update(self, dt):
+        self.y += 90 * dt
+        self.rect.y = round(self.y)
+        if self.rect.top &gt; 360:
+            self.kill()
+
+
+player = Player()
+cooldown, spawn_timer, dt = 0.0, 0.0, 0.0
+
+running = True
+while running:
+    for event in pygame.event.get():
+        if event.type == pygame.QUIT:
+            running = False
+
+    cooldown -= dt
+    if pygame.key.get_pressed()[pygame.K_SPACE] and cooldown &lt;= 0:
+        Bullet(player.rect.midtop)
+        cooldown = 0.2
+
+    spawn_timer -= dt
+    if spawn_timer &lt;= 0:
+        Enemy(random.randint(30, 610))
+        spawn_timer = 0.8
+
+    all_sprites.update(dt)
+
+    screen.fill((30, 40, 60))
+    all_sprites.draw(screen)
+    pygame.display.flip()
+    dt = clock.tick(60) / 1000
+
+pygame.quit()
+</span>
+</div>
+<p>Compare it with the plain-list version from last lesson. The base class, the <code class="code-lesson-il">alive</code> flag, both <code class="code-lesson-il">for</code> loops and the sweep line are all gone. What remains is only what is unique to each game object.</p>
+        <div class="diagram">
+<svg viewBox="0 0 760 310" style="max-width:1140px;min-width:608px" xmlns="http://www.w3.org/2000/svg"><text x="190" y="22" font-size="15" fill="#2e5a80" text-anchor="middle" font-weight="bold">your own entity list</text><text x="570" y="22" font-size="15" fill="#3c8a5a" text-anchor="middle" font-weight="bold">sprites and groups</text><rect x="20" y="40" width="340" height="38" rx="6" fill="#eaf1f7" stroke="#2e5a80" stroke-width="2"/><text x="190" y="63.4" font-size="13" fill="#1f3b52" text-anchor="middle" font-weight="bold" style="font-family:'Courier New',monospace">base class with alive flag</text><rect x="400" y="40" width="340" height="38" rx="6" fill="#e6f3ea" stroke="#3c8a5a" stroke-width="2"/><text x="570" y="63.4" font-size="13" fill="#1f3b52" text-anchor="middle" font-weight="bold" style="font-family:'Courier New',monospace">Sprite base class</text><line x1="362" y1="59" x2="391.7" y2="59" stroke="#5b6b78" stroke-width="2" stroke-linecap="round"/><polygon points="398,59 391,62.5 391,55.5" fill="#5b6b78"/><rect x="20" y="92" width="340" height="38" rx="6" fill="#eaf1f7" stroke="#2e5a80" stroke-width="2"/><text x="190" y="115.4" font-size="13" fill="#1f3b52" text-anchor="middle" font-weight="bold" style="font-family:'Courier New',monospace">entities = [ ... ]</text><rect x="400" y="92" width="340" height="38" rx="6" fill="#e6f3ea" stroke="#3c8a5a" stroke-width="2"/><text x="570" y="115.4" font-size="13" fill="#1f3b52" text-anchor="middle" font-weight="bold" style="font-family:'Courier New',monospace">pygame.sprite.Group()</text><line x1="362" y1="111" x2="391.7" y2="111" stroke="#5b6b78" stroke-width="2" stroke-linecap="round"/><polygon points="398,111 391,114.5 391,107.5" fill="#5b6b78"/><rect x="20" y="144" width="340" height="38" rx="6" fill="#eaf1f7" stroke="#2e5a80" stroke-width="2"/><text x="190" y="167.4" font-size="13" fill="#1f3b52" text-anchor="middle" font-weight="bold" style="font-family:'Courier New',monospace">for e in entities: e.update(dt)</text><rect x="400" y="144" width="340" height="38" rx="6" fill="#e6f3ea" stroke="#3c8a5a" stroke-width="2"/><text x="570" y="167.4" font-size="13" fill="#1f3b52" text-anchor="middle" font-weight="bold" style="font-family:'Courier New',monospace">group.update(dt)</text><line x1="362" y1="163" x2="391.7" y2="163" stroke="#5b6b78" stroke-width="2" stroke-linecap="round"/><polygon points="398,163 391,166.5 391,159.5" fill="#5b6b78"/><rect x="20" y="196" width="340" height="38" rx="6" fill="#eaf1f7" stroke="#2e5a80" stroke-width="2"/><text x="190" y="219.4" font-size="13" fill="#1f3b52" text-anchor="middle" font-weight="bold" style="font-family:'Courier New',monospace">for e in entities: e.draw(screen)</text><rect x="400" y="196" width="340" height="38" rx="6" fill="#e6f3ea" stroke="#3c8a5a" stroke-width="2"/><text x="570" y="219.4" font-size="13" fill="#1f3b52" text-anchor="middle" font-weight="bold" style="font-family:'Courier New',monospace">group.draw(screen)</text><line x1="362" y1="215" x2="391.7" y2="215" stroke="#5b6b78" stroke-width="2" stroke-linecap="round"/><polygon points="398,215 391,218.5 391,211.5" fill="#5b6b78"/><rect x="20" y="248" width="340" height="38" rx="6" fill="#eaf1f7" stroke="#2e5a80" stroke-width="2"/><text x="190" y="271.4" font-size="13" fill="#1f3b52" text-anchor="middle" font-weight="bold" style="font-family:'Courier New',monospace">e.alive = False, then rebuild list</text><rect x="400" y="248" width="340" height="38" rx="6" fill="#e6f3ea" stroke="#3c8a5a" stroke-width="2"/><text x="570" y="271.4" font-size="13" fill="#1f3b52" text-anchor="middle" font-weight="bold" style="font-family:'Courier New',monospace">self.kill()</text><line x1="362" y1="267" x2="391.7" y2="267" stroke="#5b6b78" stroke-width="2" stroke-linecap="round"/><polygon points="398,267 391,270.5 391,263.5" fill="#5b6b78"/></svg>
+            <div class="diagram-caption">The same ideas on both sides. Groups are not magic. They are the list-and-sweep pattern, written once by someone else.</div>
+        </div>
+
+<h3>Part 6. A Preview: Asking Groups About Collisions</h3>
+<p>Groups also know how to answer "who is touching whom?" <code class="code-lesson-il">pygame.sprite.spritecollide(sprite, group, dokill)</code> returns the members of the group that overlap a sprite's rect, and <code class="code-lesson-il">groupcollide(group_a, group_b, kill_a, kill_b)</code> checks every pair between two groups. This is why separate groups like <code class="code-lesson-il">enemies</code> and <code class="code-lesson-il">bullets</code> are worth having.</p>
+<div class="code-block" data-lang="python">
+<div class="code-block-header">
+<span class="code-block-filename">collide_preview.py</span>
+<span class="code-block-lang">Python</span>
+</div>
+<span class="code-lesson-bl">hits = pygame.sprite.groupcollide(bullets, enemies, True, True)
+for bullet, hit_enemies in hits.items():
+    score += len(hit_enemies)
+</span>
+</div>
+        <div class="diagram">
+<svg viewBox="0 0 760 262" style="max-width:1140px;min-width:608px" xmlns="http://www.w3.org/2000/svg"><rect x="20" y="20" width="330" height="200" rx="8" fill="#1e2a3c" stroke="#2e5a80" stroke-width="2.5"/><rect x="80" y="150" width="10" height="16" fill="#fff"/><rect x="160" y="150" width="10" height="16" fill="#fff"/><rect x="240" y="150" width="10" height="16" fill="#fff"/><rect x="60" y="60" width="36" height="36" fill="#dc5a50"/><rect x="150" y="80" width="36" height="36" fill="#dc5a50"/><rect x="230" y="55" width="36" height="36" fill="#dc5a50"/><rect x="152" y="95" width="10" height="16" fill="#fff"/><rect x="150" y="80" width="36" height="36" fill="#dc5a50" stroke="#fff" stroke-width="2"/><text x="185" y="244" font-size="13" fill="#5b6b78" text-anchor="middle">bullets and enemies on screen</text><line x1="354" y1="120" x2="405.9" y2="120" stroke="#1f3b52" stroke-width="2.4" stroke-linecap="round"/><polygon points="414,120 405,124.5 405,115.5" fill="#1f3b52"/><rect x="416" y="60" width="320" height="120" rx="8" fill="#fff4d6" stroke="#b8860b" stroke-width="2"/><text x="576" y="90" font-size="12.5" fill="#1f3b52" text-anchor="middle" font-weight="bold" style="font-family:'Courier New',monospace">groupcollide(bullets, enemies,</text><text x="576" y="110" font-size="12.5" fill="#1f3b52" text-anchor="middle" font-weight="bold" style="font-family:'Courier New',monospace">True, True)</text><text x="576" y="142" font-size="13" fill="#1f3b52" text-anchor="middle">kills each bullet and enemy that overlap</text><text x="576" y="162" font-size="13" fill="#5b6b78" text-anchor="middle">and returns who hit whom</text></svg>
+            <div class="diagram-caption">One call replaces a nested loop of overlap checks. How the overlap test works is the subject of the next lesson.</div>
+        </div>
+
+<h3>Part 7. Draw Order and Layers</h3>
+<p>A plain <code class="code-lesson-il">Group</code> draws in no promised order. When order matters, use <code class="code-lesson-il">pygame.sprite.LayeredUpdates</code>. Each sprite carries a <code class="code-lesson-il">_layer</code> number, and lower numbers are drawn first (behind), so the painter's algorithm from the rendering lesson happens automatically.</p>
+        <div class="diagram">
+<svg viewBox="0 0 760 260" style="max-width:1140px;min-width:608px" xmlns="http://www.w3.org/2000/svg"><rect x="40" y="190" width="300" height="40" rx="8" fill="#b9d8b6" stroke="#3c8a5a" stroke-width="2.5"/><text x="190" y="214.8" font-size="14" fill="#1f3b52" text-anchor="middle" font-weight="bold">layer 0: terrain</text><rect x="64" y="138" width="300" height="40" rx="8" fill="#f2c4b4" stroke="#c0693f" stroke-width="2.5"/><text x="214" y="162.8" font-size="14" fill="#1f3b52" text-anchor="middle" font-weight="bold">layer 1: coins and enemies</text><rect x="88" y="86" width="300" height="40" rx="8" fill="#f6e3a0" stroke="#b8860b" stroke-width="2.5"/><text x="238" y="110.8" font-size="14" fill="#1f3b52" text-anchor="middle" font-weight="bold">layer 2: player</text><rect x="112" y="34" width="300" height="40" rx="8" fill="#d8cdea" stroke="#6b4aa8" stroke-width="2.5"/><text x="262" y="58.8" font-size="14" fill="#1f3b52" text-anchor="middle" font-weight="bold">layer 3: effects</text><line x1="430" y1="220" x2="430" y2="58.1" stroke="#1f3b52" stroke-width="2.4" stroke-linecap="round"/><polygon points="430,50 434.5,59 425.5,59" fill="#1f3b52"/><text x="442" y="130" font-size="13" fill="#5b6b78" text-anchor="start" font-weight="bold">drawn later,</text><text x="442" y="148" font-size="13" fill="#5b6b78" text-anchor="start" font-weight="bold">appears</text><text x="442" y="166" font-size="13" fill="#5b6b78" text-anchor="start" font-weight="bold">in front</text><rect x="570" y="60" width="180" height="120" rx="8" fill="#fff4d6" stroke="#b8860b" stroke-width="2"/><text x="660" y="90" font-size="12.5" fill="#1f3b52" text-anchor="middle" font-weight="bold" style="font-family:'Courier New',monospace">class Spark:</text><text x="660" y="116" font-size="12.5" fill="#1f3b52" text-anchor="middle" style="font-family:'Courier New',monospace">self._layer = 3</text><text x="660" y="150" font-size="12.5" fill="#1f3b52" text-anchor="middle" style="font-family:'Courier New',monospace">group.add(spark)</text></svg>
+            <div class="diagram-caption">Layers sort the drawing for you. Set <code class="code-lesson-il">_layer</code> before adding the sprite to a LayeredUpdates group and its place in the stack is fixed.</div>
+        </div>
+
+<h3>Part 8. When Sprites Are Not the Right Tool</h3>
+<ul><li><strong>Things with no image and no rect.</strong> Timers, the score, a level manager. Plain classes are fine.</li><li><strong>Entities that need fancy drawing.</strong> If an object draws itself with several shapes or custom effects, you may prefer your own <code class="code-lesson-il">draw</code> method.</li><li><strong>Engine work later.</strong> Godot and Prowl give you the same ideas built in: nodes in groups, objects with components. What you learn here carries over.</li></ul>
+<div class="note try"><strong>Check yourself</strong><p>1. What two attributes must every <code class="code-lesson-il">Sprite</code> subclass set?</p><p>2. Why would a bullet belong to both <code class="code-lesson-il">all_sprites</code> and <code class="code-lesson-il">bullets</code>?</p><p>3. What does <code class="code-lesson-il">self.kill()</code> do, and what does it not do?</p></div>
+<details><summary>Show suggested answers</summary><p>1. <code class="code-lesson-il">self.image</code> and <code class="code-lesson-il">self.rect</code>.</p><p>2. <code class="code-lesson-il">all_sprites</code> is used for updating and drawing everything; <code class="code-lesson-il">bullets</code> is used to ask bullet-specific questions such as collisions.</p><p>3. It removes the sprite from every group it belongs to. It does not delete the Python object itself; that disappears only when nothing refers to it.</p></details>
+
+<h3>Key Ideas</h3>
+<ul><li>A <strong>Sprite</strong> is an object with <code class="code-lesson-il">image</code> and <code class="code-lesson-il">rect</code>.</li><li>A <strong>Group</strong> manages a set of sprites with <code class="code-lesson-il">update(...)</code> and <code class="code-lesson-il">draw(surface)</code>.</li><li>Sprites can belong to <strong>many groups</strong>, and groups are labels you can ask questions about.</li><li><code class="code-lesson-il">kill()</code> removes a sprite from all groups and is safe in the middle of an update.</li><li>Groups know how to answer collision questions, which we turn to next.</li></ul>
+    </body>
+</html>

@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8">
+        <title>CSC 2710</title>
+        <link rel="stylesheet" href="../../styles/lessons_shared.css">
+        <link rel="stylesheet" href="../../styles/lessons_bars.css">
+        <style>
+            .diagram svg text { font-family: Arial, Helvetica, sans-serif; }
+            .diagram { overflow-x: auto; }
+            .diagram-caption { font-size: 0.95em; line-height: 1.5; }
+            details { margin: 10px 0; }
+            details > summary { cursor: pointer; font-weight: bold; padding: 4px 0; }
+            .note { margin: 18px 0 22px; padding: 12px 18px; background: #eaf1f7; border-left: 6px solid #2e5a80; border-radius: 6px; }
+            .note p:last-child { margin-bottom: 0; }
+            .note.warn { background: #fbece3; border-left-color: #c0693f; }
+            .note.try { background: #e6f3ea; border-left-color: #3c8a5a; }
+            .note.cs { background: #efe9f7; border-left-color: #6b4aa8; }
+            .note > strong:first-child { display: block; margin-bottom: 4px; }
+        </style>
+    </head>
+
+    <body>
+<p>Games are full of questions that begin with "is this touching that?" Did the bullet hit the enemy? Is the player standing on the floor? Did the character walk into a wall? Answering them quickly and correctly is called <strong>collision detection</strong>, and the workhorse of 2D games is the simplest method there is: comparing rectangles.</p>
+
+<h3>Part 1. What AABB Means</h3>
+<p><strong>AABB</strong> stands for axis-aligned bounding box. Take it one word at a time.</p>
+<ul><li><strong>Box</strong>: we pretend the object is a rectangle, even if its picture is round or ragged.</li><li><strong>Bounding</strong>: the rectangle is just big enough to contain the object.</li><li><strong>Axis-aligned</strong>: the rectangle's sides are parallel to the screen's x and y axes. It is never tilted.</li></ul>
+        <div class="diagram">
+<svg viewBox="0 0 760 250" style="max-width:1140px;min-width:608px" xmlns="http://www.w3.org/2000/svg"><rect x="20" y="14" width="225" height="190" rx="10" fill="#fff" stroke="#cfd9e1" stroke-width="1.5"/><ellipse cx="132" cy="100" rx="40" ry="62" fill="#f0b43c" stroke="#b8860b" stroke-width="2.5"/><rect x="92" y="38" width="80" height="124" fill="none" stroke="#b3261e" stroke-width="2.5" stroke-dasharray="7 4"/><text x="132" y="192" font-size="14" fill="#1f3b52" text-anchor="middle" font-weight="bold">character</text><rect x="265" y="14" width="225" height="190" rx="10" fill="#fff" stroke="#cfd9e1" stroke-width="1.5"/><polygon points="377,44 391.1,80.6 430.3,82.7 399.8,107.4 409.9,145.3 377,124 344.1,145.3 354.2,107.4 323.7,82.7 362.9,80.6" fill="#f0b43c" stroke="#b8860b" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/><rect x="323.7" y="44" width="106.5" height="101.3" fill="none" stroke="#b3261e" stroke-width="2.5" stroke-dasharray="7 4"/><text x="377" y="192" font-size="14" fill="#1f3b52" text-anchor="middle" font-weight="bold">star</text><rect x="510" y="14" width="225" height="190" rx="10" fill="#fff" stroke="#cfd9e1" stroke-width="1.5"/><polygon points="562,140 682,100 562,60" fill="#f0b43c" stroke="#b8860b" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/><rect x="562" y="60" width="120" height="80" fill="none" stroke="#b3261e" stroke-width="2.5" stroke-dasharray="7 4"/><text x="622" y="192" font-size="14" fill="#1f3b52" text-anchor="middle" font-weight="bold">ship</text><text x="380" y="232" font-size="14" fill="#b3261e" text-anchor="middle" font-weight="bold">the dashed box is the bounding box, and it is what we test</text></svg>
+            <div class="diagram-caption">Whatever the picture looks like, the collision test sees only the smallest axis-aligned rectangle around it. Rectangles are cheap to test, and for many games they are good enough.</div>
+        </div>
+
+<h3>Part 2. The Test: Overlap on Both Axes</h3>
+<p>Two rectangles overlap exactly when they overlap in <strong>x</strong> and also overlap in <strong>y</strong>. Here is a good way to think about it. Squash each rectangle flat onto the x axis and it becomes a segment. If the two segments overlap, the rectangles are lined up horizontally. Do the same with the y axis. Only if <strong>both</strong> pairs of segments overlap are the rectangles actually touching.</p>
+        <div class="diagram">
+<svg viewBox="0 0 760 290" style="max-width:1140px;min-width:608px" xmlns="http://www.w3.org/2000/svg"><rect x="150" y="40" width="140" height="100" fill="#cfe0ef" fill-opacity="0.85" stroke="#2e5a80" stroke-width="2.5"/><rect x="240" y="100" width="150" height="110" fill="#f7d4c0" fill-opacity="0.85" stroke="#c0693f" stroke-width="2.5"/><text x="190" y="62" font-size="18" fill="#2e5a80" text-anchor="middle" font-weight="bold">A</text><text x="360" y="196" font-size="18" fill="#c0693f" text-anchor="middle" font-weight="bold">B</text><rect x="240" y="100" width="50" height="40" fill="#3c8a5a" fill-opacity="0.55"/><line x1="100" y1="252" x2="480" y2="252" stroke="#5b6b78" stroke-width="1.5" stroke-linecap="round"/><text x="100" y="272" font-size="12" fill="#5b6b78" text-anchor="start">x axis</text><line x1="150" y1="230" x2="290" y2="230" stroke="#2e5a80" stroke-width="7" stroke-linecap="round"/><line x1="240" y1="244" x2="390" y2="244" stroke="#c0693f" stroke-width="7" stroke-linecap="round"/><rect x="240" y="222" width="50" height="14" fill="#3c8a5a" fill-opacity="0.8"/><line x1="520" y1="30" x2="520" y2="230" stroke="#5b6b78" stroke-width="1.5" stroke-linecap="round"/><text x="530" y="40" font-size="12" fill="#5b6b78" text-anchor="start">y axis</text><line x1="542" y1="40" x2="542" y2="140" stroke="#2e5a80" stroke-width="7" stroke-linecap="round"/><line x1="560" y1="100" x2="560" y2="210" stroke="#c0693f" stroke-width="7" stroke-linecap="round"/><rect x="535" y="100" width="14" height="40" fill="#3c8a5a" fill-opacity="0.8"/><text x="630" y="100" font-size="14" fill="#3c8a5a" text-anchor="start" font-weight="bold">x overlap: yes</text><text x="630" y="124" font-size="14" fill="#3c8a5a" text-anchor="start" font-weight="bold">y overlap: yes</text><text x="630" y="160" font-size="14" fill="#1f3b52" text-anchor="start">both yes, so</text><text x="630" y="182" font-size="18" fill="#3c8a5a" text-anchor="start" font-weight="bold">COLLISION</text></svg>
+            <div class="diagram-caption">The two rectangles flattened onto each axis. Both shadows overlap, shown in green, so the rectangles are touching. If either pair of shadows had a gap, there would be no collision.</div>
+        </div>
+<p>Written as code, each axis check is two comparisons. For rectangles <code class="code-lesson-il">a</code> and <code class="code-lesson-il">b</code>:</p>
+        <div class="diagram">
+<svg viewBox="0 0 760 282" style="max-width:1140px;min-width:608px" xmlns="http://www.w3.org/2000/svg"><rect x="20" y="14" width="270" height="40" rx="8" fill="#eaf1f7" stroke="#2e5a80" stroke-width="2"/><text x="155" y="39.1" font-size="15" fill="#1f3b52" text-anchor="middle" font-weight="bold" style="font-family:'Courier New',monospace">a.left &lt; b.right</text><text x="310" y="39" font-size="14" fill="#1f3b52" text-anchor="start">A starts before B ends on the x axis</text><rect x="20" y="66" width="270" height="40" rx="8" fill="#eaf1f7" stroke="#2e5a80" stroke-width="2"/><text x="155" y="91.1" font-size="15" fill="#1f3b52" text-anchor="middle" font-weight="bold" style="font-family:'Courier New',monospace">a.right &gt; b.left</text><text x="310" y="91" font-size="14" fill="#1f3b52" text-anchor="start">A ends after B starts on the x axis</text><rect x="20" y="118" width="270" height="40" rx="8" fill="#e6f3ea" stroke="#3c8a5a" stroke-width="2"/><text x="155" y="143.1" font-size="15" fill="#1f3b52" text-anchor="middle" font-weight="bold" style="font-family:'Courier New',monospace">a.top &lt; b.bottom</text><text x="310" y="143" font-size="14" fill="#1f3b52" text-anchor="start">A starts above where B ends on the y axis</text><rect x="20" y="170" width="270" height="40" rx="8" fill="#e6f3ea" stroke="#3c8a5a" stroke-width="2"/><text x="155" y="195.1" font-size="15" fill="#1f3b52" text-anchor="middle" font-weight="bold" style="font-family:'Courier New',monospace">a.bottom &gt; b.top</text><text x="310" y="195" font-size="14" fill="#1f3b52" text-anchor="start">A ends below where B starts on the y axis</text><rect x="20" y="224" width="720" height="42" rx="8" fill="#fff4d6" stroke="#b8860b" stroke-width="2.5"/><text x="380" y="250.4" font-size="16" fill="#1f3b52" text-anchor="middle" font-weight="bold">all four true  =&gt;  the rectangles overlap</text></svg>
+            <div class="diagram-caption">The complete AABB test. Four comparisons, all of which must be true. If any one fails, there is a gap somewhere and the boxes are apart.</div>
+        </div>
+<div class="code-block" data-lang="python">
+<div class="code-block-header">
+<span class="code-block-filename">aabb_test.py</span>
+<span class="code-block-lang">Python</span>
+</div>
+<span class="code-lesson-bl">import pygame
+
+
+def overlaps(a, b):
+    return (a.left &lt; b.right and a.right &gt; b.left
+            and a.top &lt; b.bottom and a.bottom &gt; b.top)
+
+
+pygame.init()
+screen = pygame.display.set_mode((640, 360))
+clock = pygame.time.Clock()
+
+fixed = pygame.Rect(260, 130, 140, 100)
+mover = pygame.Rect(0, 0, 80, 60)
+
+running = True
+while running:
+    for event in pygame.event.get():
+        if event.type == pygame.QUIT:
+            running = False
+
+    mover.center = pygame.mouse.get_pos()
+    hit = overlaps(mover, fixed)
+    assert hit == mover.colliderect(fixed)
+
+    screen.fill((30, 40, 60))
+    pygame.draw.rect(screen, (220, 90, 80) if hit else (90, 170, 100), fixed)
+    pygame.draw.rect(screen, (240, 180, 60), mover, 3)
+    pygame.display.flip()
+    clock.tick(60)
+
+pygame.quit()
+</span>
+</div>
+<p>PyGame already provides this check as <code class="code-lesson-il">rect.colliderect(other)</code>, and the program asserts that our hand-written version agrees. Use the built-in in real code. Writing it yourself once shows you there is nothing mysterious inside.</p>
+        <div class="diagram">
+<svg viewBox="0 0 760 262" style="max-width:1140px;min-width:608px" xmlns="http://www.w3.org/2000/svg"><rect x="14" y="14" width="175" height="160" rx="10" fill="#fff" stroke="#3c8a5a" stroke-width="2.5"/><rect x="44" y="44" width="80" height="60" fill="#cfe0ef" fill-opacity="0.9" stroke="#2e5a80" stroke-width="2.5"/><rect x="84" y="64" width="80" height="60" fill="#f7d4c0" fill-opacity="0.9" stroke="#c0693f" stroke-width="2.5"/><text x="101" y="196" font-size="14" fill="#1f3b52" text-anchor="middle" font-weight="bold">overlapping</text><text x="101" y="216" font-size="14" fill="#3c8a5a" text-anchor="middle" font-weight="bold">hit</text><rect x="199" y="14" width="175" height="160" rx="10" fill="#fff" stroke="#cfd9e1" stroke-width="1.5"/><rect x="213" y="54" width="66" height="60" fill="#cfe0ef" fill-opacity="0.9" stroke="#2e5a80" stroke-width="2.5"/><rect x="297" y="69" width="62" height="60" fill="#f7d4c0" fill-opacity="0.9" stroke="#c0693f" stroke-width="2.5"/><text x="286" y="196" font-size="14" fill="#1f3b52" text-anchor="middle" font-weight="bold">apart in x</text><text x="286" y="216" font-size="14" fill="#b3261e" text-anchor="middle" font-weight="bold">no hit</text><rect x="384" y="14" width="175" height="160" rx="10" fill="#fff" stroke="#cfd9e1" stroke-width="1.5"/><rect x="424" y="34" width="80" height="50" fill="#cfe0ef" fill-opacity="0.9" stroke="#2e5a80" stroke-width="2.5"/><rect x="434" y="104" width="80" height="50" fill="#f7d4c0" fill-opacity="0.9" stroke="#c0693f" stroke-width="2.5"/><text x="471" y="196" font-size="14" fill="#1f3b52" text-anchor="middle" font-weight="bold">apart in y</text><text x="471" y="216" font-size="14" fill="#b3261e" text-anchor="middle" font-weight="bold">no hit</text><rect x="569" y="14" width="175" height="160" rx="10" fill="#fff" stroke="#cfd9e1" stroke-width="1.5"/><rect x="585" y="54" width="70" height="60" fill="#cfe0ef" fill-opacity="0.9" stroke="#2e5a80" stroke-width="2.5"/><rect x="655" y="54" width="70" height="60" fill="#f7d4c0" fill-opacity="0.9" stroke="#c0693f" stroke-width="2.5"/><text x="656" y="196" font-size="14" fill="#1f3b52" text-anchor="middle" font-weight="bold">touching edges</text><text x="656" y="216" font-size="14" fill="#b3261e" text-anchor="middle" font-weight="bold">no hit</text><text x="380" y="244" font-size="13" fill="#5b6b78" text-anchor="middle">Edges that only touch do not count: colliderect needs real overlap.</text></svg>
+            <div class="diagram-caption">Four situations. Boxes that share an edge but do not overlap are not colliding, because the comparisons use strict less-than and greater-than.</div>
+        </div>
+
+<h3>Part 3. Responding to a Hit</h3>
+<p>Detecting a hit is half the job. The other half is <strong>response</strong>: what happens next. For a bullet and an enemy, the response is trivial, kill both. For a player walking into a wall, the response needs care. We have to push the player back out of the wall so they do not sink into it.</p>
+<p>Imagine the player has moved one step and now overlaps the wall. The overlap on each side is a measurable distance, called the <strong>penetration depth</strong>. The shortest way out is back the way we came, which is the side with the <strong>smallest</strong> depth.</p>
+        <div class="diagram">
+<svg viewBox="0 0 760 284" style="max-width:1140px;min-width:608px" xmlns="http://www.w3.org/2000/svg"><rect x="330" y="60" width="120" height="150" fill="#cfd9e1" stroke="#5b6b78" stroke-width="2.5"/><text x="426" y="80" font-size="14" fill="#5b6b78" text-anchor="middle" font-weight="bold">wall</text><rect x="250" y="90" width="100" height="60" fill="#f6e3a0" fill-opacity="0.9" stroke="#b8860b" stroke-width="2.5"/><text x="286" y="126" font-size="14" fill="#1f3b52" text-anchor="middle" font-weight="bold">player</text><rect x="330" y="90" width="20" height="60" fill="#b3261e" fill-opacity="0.55"/><line x1="330" y1="240" x2="350" y2="240" stroke="#b3261e" stroke-width="3" stroke-linecap="round"/><line x1="330" y1="230" x2="330" y2="250" stroke="#b3261e" stroke-width="2" stroke-linecap="round"/><line x1="350" y1="230" x2="350" y2="250" stroke="#b3261e" stroke-width="2" stroke-linecap="round"/><text x="340" y="262" font-size="13" fill="#b3261e" text-anchor="middle" font-weight="bold">20 px: pushed in from the left</text><line x1="560" y1="90" x2="560" y2="150" stroke="#5b6b78" stroke-width="2" stroke-linecap="round"/><text x="570" y="126" font-size="13" fill="#5b6b78" text-anchor="start">60 px (top to bottom)</text><text x="570" y="200" font-size="14" fill="#1f3b52" text-anchor="start" font-weight="bold">smallest depth wins:</text><text x="570" y="222" font-size="14" fill="#3c8a5a" text-anchor="start" font-weight="bold">push LEFT by 20</text><line x1="270" y1="66" x2="238.1" y2="66" stroke="#3c8a5a" stroke-width="3" stroke-linecap="round"/><polygon points="230,66 239,61.5 239,70.5" fill="#3c8a5a"/></svg>
+            <div class="diagram-caption">The player is 20 pixels into the wall from the left, so the shortest fix is to slide 20 pixels left. Pushing out through the top or bottom would need far more.</div>
+        </div>
+<p>Computing all four depths and picking the smallest works, but there is a simpler way that also handles sliding along walls, and nearly every 2D game uses it: <strong>move one axis at a time</strong>.</p>
+
+<h3>Part 4. Move, Then Resolve, One Axis at a Time</h3>
+<ol><li>Move the player along <strong>x</strong> only.</li><li>If they now overlap anything, push them back along x using the direction they were moving.</li><li>Move the player along <strong>y</strong> only.</li><li>If they now overlap anything, push them back along y.</li></ol>
+        <div class="diagram">
+<svg viewBox="0 0 760 278" style="max-width:1140px;min-width:608px" xmlns="http://www.w3.org/2000/svg"><rect x="10" y="14" width="175" height="190" rx="10" fill="#fff" stroke="#cfd9e1" stroke-width="1.5"/><rect x="138" y="40" width="26" height="150" fill="#cfd9e1" stroke="#5b6b78" stroke-width="2"/><rect x="34" y="60" width="40" height="40" fill="#f6e3a0" stroke="#b8860b" stroke-width="2.5"/><text x="97" y="226" font-size="13" fill="#1f3b52" text-anchor="middle" font-weight="bold">1. start</text><rect x="197" y="14" width="175" height="190" rx="10" fill="#fff" stroke="#cfd9e1" stroke-width="1.5"/><rect x="325" y="40" width="26" height="150" fill="#cfd9e1" stroke="#5b6b78" stroke-width="2"/><rect x="279" y="60" width="40" height="40" fill="#f4b8b0" stroke="#b3261e" stroke-width="2.5"/><line x1="241" y1="80" x2="288.9" y2="80" stroke="#b3261e" stroke-width="2.4" stroke-linecap="round"/><polygon points="297,80 288,84.5 288,75.5" fill="#b3261e"/><text x="284" y="226" font-size="13" fill="#1f3b52" text-anchor="middle" font-weight="bold">2. move x, hit wall</text><rect x="384" y="14" width="175" height="190" rx="10" fill="#fff" stroke="#cfd9e1" stroke-width="1.5"/><rect x="512" y="40" width="26" height="150" fill="#cfd9e1" stroke="#5b6b78" stroke-width="2"/><rect x="450" y="60" width="40" height="40" fill="#f6e3a0" stroke="#b8860b" stroke-width="2.5"/><line x1="484" y1="100" x2="462.1" y2="100" stroke="#3c8a5a" stroke-width="2.4" stroke-linecap="round"/><polygon points="454,100 463,95.5 463,104.5" fill="#3c8a5a"/><text x="471" y="226" font-size="13" fill="#1f3b52" text-anchor="middle" font-weight="bold">3. resolve x</text><rect x="571" y="14" width="175" height="190" rx="10" fill="#fff" stroke="#cfd9e1" stroke-width="1.5"/><rect x="699" y="40" width="26" height="150" fill="#cfd9e1" stroke="#5b6b78" stroke-width="2"/><rect x="637" y="120" width="40" height="40" fill="#f6e3a0" stroke="#b8860b" stroke-width="2.5"/><line x1="657" y1="104" x2="657" y2="141.9" stroke="#3c8a5a" stroke-width="2.4" stroke-linecap="round"/><polygon points="657,150 652.5,141 661.5,141" fill="#3c8a5a"/><text x="658" y="226" font-size="13" fill="#1f3b52" text-anchor="middle" font-weight="bold">4. move y: no hit, slide</text><text x="380" y="262" font-size="13" fill="#5b6b78" text-anchor="middle">Pushing back along the axis you just moved keeps the other axis free, so the player slides along walls.</text></svg>
+            <div class="diagram-caption">Each axis is moved and fixed separately. A collision on x never blocks y, which is why a character can slide down a wall while pressing into it.</div>
+        </div>
+<div class="code-block" data-lang="python">
+<div class="code-block-header">
+<span class="code-block-filename">walls.py</span>
+<span class="code-block-lang">Python</span>
+</div>
+<span class="code-lesson-bl">import pygame
+
+pygame.init()
+screen = pygame.display.set_mode((640, 360))
+clock = pygame.time.Clock()
+
+walls = [
+    pygame.Rect(0, 0, 640, 20),
+    pygame.Rect(0, 340, 640, 20),
+    pygame.Rect(0, 0, 20, 360),
+    pygame.Rect(620, 0, 20, 360),
+    pygame.Rect(200, 100, 40, 160),
+    pygame.Rect(380, 180, 120, 40),
+]
+
+player = pygame.Rect(60, 60, 30, 30)
+pos = pygame.Vector2(player.topleft)
+SPEED = 200.0
+dt = 0.0
+
+running = True
+while running:
+    for event in pygame.event.get():
+        if event.type == pygame.QUIT:
+            running = False
+
+    keys = pygame.key.get_pressed()
+    vel = pygame.Vector2(keys[pygame.K_RIGHT] - keys[pygame.K_LEFT], keys[pygame.K_DOWN] - keys[pygame.K_UP])
+    if vel.length() &gt; 0:
+        vel = vel.normalize() * SPEED
+
+    pos.x += vel.x * dt
+    player.x = round(pos.x)
+    for wall in walls:
+        if player.colliderect(wall):
+            if vel.x &gt; 0:
+                player.right = wall.left
+            elif vel.x &lt; 0:
+                player.left = wall.right
+            pos.x = player.x
+
+    pos.y += vel.y * dt
+    player.y = round(pos.y)
+    for wall in walls:
+        if player.colliderect(wall):
+            if vel.y &gt; 0:
+                player.bottom = wall.top
+            elif vel.y &lt; 0:
+                player.top = wall.bottom
+            pos.y = player.y
+
+    screen.fill((30, 40, 60))
+    for wall in walls:
+        pygame.draw.rect(screen, (110, 120, 140), wall)
+    pygame.draw.rect(screen, (240, 180, 60), player)
+    pygame.display.flip()
+    dt = clock.tick(60) / 1000
+
+pygame.quit()
+</span>
+</div>
+<p>The key lines are the two assignments such as <code class="code-lesson-il">player.right = wall.left</code>. Instead of computing a depth, they simply snap the player's edge onto the wall's edge, on the side the player came from. We also copy the corrected Rect position back into the float <code class="code-lesson-il">pos</code> so the two stay in agreement.</p>
+
+<h3>Part 5. Fast Objects and Tunneling</h3>
+<p>Remember tunneling from the delta time lesson. The AABB test looks only at where objects <strong>are</strong>, never at where they went in between. A fast bullet can be left of a thin wall in one frame and right of it in the next, and no frame ever shows them overlapping.</p>
+        <div class="diagram">
+<svg viewBox="0 0 760 306" style="max-width:1140px;min-width:608px" xmlns="http://www.w3.org/2000/svg"><rect x="20" y="40" width="720" height="70" rx="6" fill="#f7f9fb" stroke="#cfd9e1" stroke-width="1.5"/><text x="20" y="28" font-size="14" fill="#b3261e" text-anchor="start" font-weight="bold">frame N, frame N+1: the bullet never overlaps the wall</text><rect x="360" y="34" width="14" height="82" fill="#cfd9e1" stroke="#5b6b78" stroke-width="2.5"/><rect x="260" y="68" width="24" height="12" fill="#f6e3a0" stroke="#b8860b" stroke-width="2.5"/><rect x="440" y="68" width="24" height="12" fill="none" stroke="#b8860b" stroke-width="2.5" stroke-dasharray="4 3"/><line x1="288" y1="74" x2="427.9" y2="74" stroke="#5b6b78" stroke-width="2" stroke-linecap="round" stroke-dasharray="6 4"/><polygon points="436,74 427,78.5 427,69.5" fill="#5b6b78"/><text x="150" y="150" font-size="14" fill="#3c8a5a" text-anchor="start" font-weight="bold">fix 1: split the move into small sub-steps</text><rect x="20" y="170" width="720" height="70" rx="6" fill="#f7f9fb" stroke="#cfd9e1" stroke-width="1.5"/><rect x="360" y="164" width="14" height="82" fill="#cfd9e1" stroke="#5b6b78" stroke-width="2.5"/><rect x="260" y="198" width="24" height="12" fill="#f6e3a0" stroke="#b8860b" stroke-width="2"/><rect x="300" y="198" width="24" height="12" fill="#f6e3a0" stroke="#b8860b" stroke-width="2"/><rect x="340" y="198" width="24" height="12" fill="#f4b8b0" stroke="#b3261e" stroke-width="2"/><text x="380" y="268" font-size="13" fill="#5b6b78" text-anchor="middle">Each step is shorter than the wall is thick, so one of them must land inside it.</text><text x="380" y="290" font-size="13" fill="#5b6b78" text-anchor="middle">fix 2: sweep a line from old position to new, and test it against the wall (raycast).</text></svg>
+            <div class="diagram-caption">Top: one huge step leaps the wall. Bottom: smaller steps catch it. Clamping <code class="code-lesson-il">dt</code>, limiting speed, or using thicker walls are the simple remedies.</div>
+        </div>
+<ul><li>Make walls thicker than the fastest object travels in one frame.</li><li>Clamp <code class="code-lesson-il">dt</code>, as in the delta time lesson, so slow frames cannot cause big steps.</li><li>For very fast objects, test several small steps, or cast a ray between the old and new position.</li></ul>
+
+<h3>Part 6. Tight Hitboxes</h3>
+<p>A sprite's image is usually a bit bigger than the part you want to be hurtable. If the full image rectangle is used, a bullet that visibly misses a character can still count as a hit. The cure is a separate, smaller <strong>hitbox</strong>, produced by <code class="code-lesson-il">rect.inflate(dx, dy)</code>: negative numbers shrink the rectangle around its center.</p>
+        <div class="diagram">
+<svg viewBox="0 0 760 262" style="max-width:1140px;min-width:608px" xmlns="http://www.w3.org/2000/svg"><rect x="60" y="20" width="220" height="200" rx="10" fill="#fff" stroke="#cfd9e1" stroke-width="1.5"/><ellipse cx="170" cy="130" rx="36" ry="60" fill="#f0b43c" stroke="#b8860b" stroke-width="2.5"/><rect x="100" y="52" width="140" height="156" fill="none" stroke="#b3261e" stroke-width="2.5" stroke-dasharray="6 4"/><rect x="128" y="68" width="84" height="124" fill="none" stroke="#3c8a5a" stroke-width="3"/><text x="170" y="236" font-size="13" fill="#1f3b52" text-anchor="middle" font-weight="bold">image rect (red) vs hitbox (green)</text><rect x="380" y="40" width="340" height="120" rx="8" fill="#fff4d6" stroke="#b8860b" stroke-width="2"/><text x="550" y="72" font-size="14" fill="#1f3b52" text-anchor="middle" font-weight="bold" style="font-family:'Courier New',monospace">hitbox = rect.inflate(-56, -32)</text><text x="550" y="104" font-size="13" fill="#1f3b52" text-anchor="middle">shrinks the box by 56 pixels across and</text><text x="550" y="124" font-size="13" fill="#1f3b52" text-anchor="middle">32 pixels down, keeping the same center</text><text x="550" y="190" font-size="13" fill="#5b6b78" text-anchor="middle">test hits with hitbox.colliderect(other.hitbox)</text></svg>
+            <div class="diagram-caption">A forgiving, tighter hitbox. Many games shrink the hitbox on purpose because players find near-misses that count as hits unfair.</div>
+        </div>
+<div class="code-block" data-lang="python">
+<div class="code-block-header">
+<span class="code-block-filename">hitbox.py</span>
+<span class="code-block-lang">Python</span>
+</div>
+<span class="code-lesson-bl">class Enemy(pygame.sprite.Sprite):
+    def __init__(self, center):
+        super().__init__()
+        self.image = pygame.Surface((70, 80), pygame.SRCALPHA)
+        self.rect = self.image.get_rect(center=center)
+
+    @property
+    def hitbox(self):
+        return self.rect.inflate(-24, -16)
+</span>
+</div>
+<p><code class="code-lesson-il">pygame.sprite.spritecollide</code> and <code class="code-lesson-il">groupcollide</code> accept a custom test through their <code class="code-lesson-il">collided</code> argument, so you can plug in a hitbox-based check: <code class="code-lesson-il">collided=lambda a, b: a.hitbox.colliderect(b.hitbox)</code>.</p>
+
+<h3>Part 7. When a Rectangle Is the Wrong Shape</h3>
+<p>Rotating or round objects are a poor fit for AABB. The most common substitute is a <strong>circle test</strong>: two circles overlap when the distance between their centers is smaller than the sum of their radii. It has no corners to snag on, and it does not care about rotation.</p>
+        <div class="diagram">
+<svg viewBox="0 0 760 236" style="max-width:1140px;min-width:608px" xmlns="http://www.w3.org/2000/svg"><circle cx="220" cy="120" r="70" fill="#cfe0ef" stroke="#2e5a80" stroke-width="2.5"/><circle cx="360" cy="140" r="50" fill="#f7d4c0" stroke="#c0693f" stroke-width="2.5"/><circle cx="220" cy="120" r="4" fill="#2e5a80"/><circle cx="360" cy="140" r="4" fill="#c0693f"/><line x1="220" y1="120" x2="360" y2="140" stroke="#1f3b52" stroke-width="2.5" stroke-linecap="round"/><line x1="220" y1="120" x2="290" y2="120" stroke="#2e5a80" stroke-width="3" stroke-linecap="round"/><line x1="360" y1="140" x2="310" y2="140" stroke="#c0693f" stroke-width="3" stroke-linecap="round"/><text x="255" y="112" font-size="13" fill="#2e5a80" text-anchor="middle" font-weight="bold">r1</text><text x="335" y="160" font-size="13" fill="#c0693f" text-anchor="middle" font-weight="bold">r2</text><text x="305" y="80" font-size="15" fill="#1f3b52" text-anchor="middle" font-weight="bold">d</text><rect x="470" y="40" width="270" height="150" rx="8" fill="#fff4d6" stroke="#b8860b" stroke-width="2"/><text x="605" y="72" font-size="13" fill="#1f3b52" text-anchor="middle" font-weight="bold" style="font-family:'Courier New',monospace">d = distance(c1, c2)</text><text x="605" y="100" font-size="14" fill="#1f3b52" text-anchor="middle" font-weight="bold" style="font-family:'Courier New',monospace">hit if d &lt; r1 + r2</text><text x="605" y="134" font-size="13" fill="#1f3b52" text-anchor="middle">d is about 141, r1 + r2 = 120</text><text x="605" y="156" font-size="13" fill="#3c8a5a" text-anchor="middle" font-weight="bold">not touching yet</text></svg>
+            <div class="diagram-caption">Circle collision. Compare the distance between centers with the two radii added together. Cheaper and rounder than a rectangle for balls, coins and explosions.</div>
+        </div>
+<div class="code-block" data-lang="python">
+<div class="code-block-header">
+<span class="code-block-filename">circle_hit.py</span>
+<span class="code-block-lang">Python</span>
+</div>
+<span class="code-lesson-bl">import pygame
+
+pygame.init()
+screen = pygame.display.set_mode((640, 360))
+clock = pygame.time.Clock()
+
+fixed_c, fixed_r = pygame.Vector2(320, 180), 70
+mover_r = 30
+
+running = True
+while running:
+    for event in pygame.event.get():
+        if event.type == pygame.QUIT:
+            running = False
+
+    mover_c = pygame.Vector2(pygame.mouse.get_pos())
+    hit = mover_c.distance_to(fixed_c) &lt; fixed_r + mover_r
+
+    screen.fill((30, 40, 60))
+    pygame.draw.circle(screen, (220, 90, 80) if hit else (90, 170, 100), fixed_c, fixed_r)
+    pygame.draw.circle(screen, (240, 180, 60), mover_c, mover_r, 3)
+    pygame.display.flip()
+    clock.tick(60)
+
+pygame.quit()
+</span>
+</div>
+
+<h3>Part 8. Where PyGame Gives You Shortcuts</h3>
+<table><tr><th>Question</th><th>Tool</th></tr><tr><td>Do these two rectangles overlap?</td><td><code class="code-lesson-il">a.colliderect(b)</code></td></tr><tr><td>Is this point inside the rectangle?</td><td><code class="code-lesson-il">rect.collidepoint((x, y))</code></td></tr><tr><td>Which item in a list does this rect hit?</td><td><code class="code-lesson-il">rect.collidelist(list_of_rects)</code> or <code class="code-lesson-il">collidelistall</code></td></tr><tr><td>Which sprites in a group touch this sprite?</td><td><code class="code-lesson-il">pygame.sprite.spritecollide(sprite, group, dokill)</code></td></tr><tr><td>Which sprites in group A touch which in group B?</td><td><code class="code-lesson-il">pygame.sprite.groupcollide(a, b, kill_a, kill_b)</code></td></tr><tr><td>Pixel-perfect shape contact</td><td>masks: <code class="code-lesson-il">pygame.mask.from_surface</code>, with <code class="code-lesson-il">collide_mask</code></td></tr></table>
+<div class="note try"><strong>Check yourself</strong><p>1. List the four comparisons in the AABB test.</p><p>2. Why do we move and resolve x and y separately?</p><p>3. Rectangles A and B have <code class="code-lesson-il">a.right == b.left</code>. Does <code class="code-lesson-il">colliderect</code> say they hit?</p></div>
+<details><summary>Show suggested answers</summary><p>1. <code class="code-lesson-il">a.left &lt; b.right</code>, <code class="code-lesson-il">a.right &gt; b.left</code>, <code class="code-lesson-il">a.top &lt; b.bottom</code>, <code class="code-lesson-il">a.bottom &gt; b.top</code>.</p><p>2. It keeps the fix simple, by snapping the edge on the axis just moved, and it lets characters slide along walls instead of sticking.</p><p>3. No. Sharing only an edge is not an overlap, because the comparisons are strict.</p></details>
+
+<h3>Key Ideas</h3>
+<ul><li>An <strong>AABB</strong> is the smallest axis-aligned rectangle around an object.</li><li>Two AABBs overlap exactly when they overlap on <strong>both</strong> axes: four strict comparisons.</li><li><strong>Detection</strong> says if they touch; <strong>response</strong> decides what happens, such as snapping the player's edge to the wall.</li><li>Move and resolve <strong>one axis at a time</strong> for clean wall sliding.</li><li>Fast objects can <strong>tunnel</strong>; prevent it with clamped <code class="code-lesson-il">dt</code>, thick walls or small sub-steps.</li><li>Use smaller hitboxes for fairness, and circle tests for round things.</li></ul>
+    </body>
+</html>

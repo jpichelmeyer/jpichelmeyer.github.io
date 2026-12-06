@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8">
+        <title>CSC 2710</title>
+        <link rel="stylesheet" href="../../styles/lessons_shared.css">
+        <link rel="stylesheet" href="../../styles/lessons_bars.css">
+        <style>
+            .diagram svg text { font-family: Arial, Helvetica, sans-serif; }
+            .diagram { overflow-x: auto; }
+            .diagram-caption { font-size: 0.95em; line-height: 1.5; }
+            details { margin: 10px 0; }
+            details > summary { cursor: pointer; font-weight: bold; padding: 4px 0; }
+            .note { margin: 18px 0 22px; padding: 12px 18px; background: #eaf1f7; border-left: 6px solid #2e5a80; border-radius: 6px; }
+            .note p:last-child { margin-bottom: 0; }
+            .note.warn { background: #fbece3; border-left-color: #c0693f; }
+            .note.try { background: #e6f3ea; border-left-color: #3c8a5a; }
+            .note.cs { background: #efe9f7; border-left-color: #6b4aa8; }
+            .note > strong:first-child { display: block; margin-bottom: 4px; }
+        </style>
+    </head>
+
+    <body>
+<p>In this lesson you will install PyGame, open your first window, and learn the three ideas that every PyGame program leans on: a surface to draw on, a coordinate system that starts at the top left, and colors written as three numbers. By the end you will have a program that opens a window, paints it, and closes cleanly.</p>
+<div class="note cs"><strong>Coming from C#</strong><p>You met Python in CSC 1100 and C# in CSC 1810. PyGame code is plain Python: blocks are made with indentation instead of braces, lines have no semicolons, and a pair of numbers like <code class="code-lesson-il">(640, 360)</code> is a <strong>tuple</strong>, a small fixed group of values you can pass around as one thing.</p></div>
+
+<h3>Part 1. What PyGame Is</h3>
+<p>PyGame is a Python package that wraps <strong>SDL</strong>, a long-standing C library that knows how to open windows, read the keyboard and mouse, play sound and put pixels on the screen on Windows, macOS and Linux alike. You write Python; PyGame forwards your requests to SDL; SDL talks to the operating system.</p>
+        <div class="diagram">
+<svg viewBox="0 0 760 312" style="max-width:1140px;min-width:608px" xmlns="http://www.w3.org/2000/svg"><rect x="150" y="14" width="460" height="56" rx="8" fill="#fff4d6" stroke="#b8860b" stroke-width="2"/><text x="380" y="38" font-size="17" fill="#1f3b52" text-anchor="middle" font-weight="bold">Your game</text><text x="380" y="58" font-size="14" fill="#1f3b52" text-anchor="middle">main.py: loop, entities, rules</text><rect x="150" y="88" width="460" height="56" rx="8" fill="#eaf1f7" stroke="#2e5a80" stroke-width="2"/><text x="380" y="112" font-size="17" fill="#1f3b52" text-anchor="middle" font-weight="bold">pygame</text><text x="380" y="132" font-size="14" fill="#1f3b52" text-anchor="middle">Python package: Surface, Rect, Clock, event, sprite</text><rect x="150" y="162" width="460" height="56" rx="8" fill="#e6f3ea" stroke="#3c8a5a" stroke-width="2"/><text x="380" y="186" font-size="17" fill="#1f3b52" text-anchor="middle" font-weight="bold">SDL 2</text><text x="380" y="206" font-size="14" fill="#1f3b52" text-anchor="middle">C library: windows, input, audio, 2D drawing</text><rect x="150" y="236" width="460" height="56" rx="8" fill="#f2f5f7" stroke="#5b6b78" stroke-width="2"/><text x="380" y="260" font-size="17" fill="#1f3b52" text-anchor="middle" font-weight="bold">Operating system</text><text x="380" y="280" font-size="14" fill="#1f3b52" text-anchor="middle">Windows, macOS or Linux, plus graphics and sound drivers</text><line x1="300" y1="72" x2="300" y2="78.8" stroke="#1f3b52" stroke-width="2.2" stroke-linecap="round"/><polygon points="300,86 296,78 304,78" fill="#1f3b52"/><line x1="460" y1="86" x2="460" y2="79.2" stroke="#1f3b52" stroke-width="2.2" stroke-linecap="round"/><polygon points="460,72 464,80 456,80" fill="#1f3b52"/><line x1="300" y1="146" x2="300" y2="152.8" stroke="#1f3b52" stroke-width="2.2" stroke-linecap="round"/><polygon points="300,160 296,152 304,152" fill="#1f3b52"/><line x1="460" y1="160" x2="460" y2="153.2" stroke="#1f3b52" stroke-width="2.2" stroke-linecap="round"/><polygon points="460,146 464,154 456,154" fill="#1f3b52"/><line x1="300" y1="220" x2="300" y2="226.8" stroke="#1f3b52" stroke-width="2.2" stroke-linecap="round"/><polygon points="300,234 296,226 304,226" fill="#1f3b52"/><line x1="460" y1="234" x2="460" y2="227.2" stroke="#1f3b52" stroke-width="2.2" stroke-linecap="round"/><polygon points="460,220 464,228 456,228" fill="#1f3b52"/><line x1="130" y1="14" x2="130" y2="70" stroke="#b8860b" stroke-width="4" stroke-linecap="round"/><text x="112" y="42" font-size="13" fill="#b8860b" text-anchor="middle" transform="rotate(-90 112 42)" font-weight="bold">you write</text><line x1="130" y1="88" x2="130" y2="144" stroke="#2e5a80" stroke-width="4" stroke-linecap="round"/><text x="112" y="116" font-size="13" fill="#2e5a80" text-anchor="middle" transform="rotate(-90 112 116)" font-weight="bold">you import</text><text x="240" y="100" font-size="1" fill="#1f3b52" text-anchor="middle"></text><text x="278" y="85" font-size="12" fill="#5b6b78" text-anchor="end">calls</text><text x="482" y="85" font-size="12" fill="#5b6b78" text-anchor="start">results</text><text x="278" y="159" font-size="12" fill="#5b6b78" text-anchor="end">calls</text><text x="482" y="159" font-size="12" fill="#5b6b78" text-anchor="start">events</text><text x="278" y="233" font-size="12" fill="#5b6b78" text-anchor="end">calls</text><text x="482" y="233" font-size="12" fill="#5b6b78" text-anchor="start">pixels</text></svg>
+            <div class="diagram-caption">PyGame sits between your code and SDL. Requests flow down, events and results flow back up. You never talk to the operating system directly.</div>
+        </div>
+
+<h3>Part 2. Installing</h3>
+<p>PyGame is installed with <strong>pip</strong>, Python's package installer. Pip downloads a prebuilt package from the Python Package Index and drops it into the Python you ran it with. Pick whichever route matches how you have been working.</p>
+        <div class="diagram">
+<svg viewBox="0 0 760 140" style="max-width:1140px;min-width:608px" xmlns="http://www.w3.org/2000/svg"><rect x="14" y="30" width="122" height="66" rx="8" fill="#fff4d6" stroke="#b8860b" stroke-width="2"/><text x="75" y="59" font-size="14" fill="#1f3b52" text-anchor="middle" font-weight="bold">pip install</text><text x="75" y="76.5" font-size="14" fill="#1f3b52" text-anchor="middle" font-weight="bold">pygame</text><rect x="162" y="30" width="122" height="66" rx="8" fill="#eaf1f7" stroke="#2e5a80" stroke-width="2"/><text x="223" y="59" font-size="14" fill="#1f3b52" text-anchor="middle" font-weight="bold">Python Package</text><text x="223" y="76.5" font-size="14" fill="#1f3b52" text-anchor="middle" font-weight="bold">Index (PyPI)</text><line x1="138" y1="63" x2="151.8" y2="63" stroke="#1f3b52" stroke-width="2.2" stroke-linecap="round"/><polygon points="159,63 151,67 151,59" fill="#1f3b52"/><rect x="310" y="30" width="122" height="66" rx="8" fill="#fbece3" stroke="#c0693f" stroke-width="2"/><text x="371" y="59" font-size="14" fill="#1f3b52" text-anchor="middle" font-weight="bold">pygame wheel</text><text x="371" y="76.5" font-size="14" fill="#1f3b52" text-anchor="middle" font-weight="bold">(prebuilt)</text><line x1="286" y1="63" x2="299.8" y2="63" stroke="#1f3b52" stroke-width="2.2" stroke-linecap="round"/><polygon points="307,63 299,67 299,59" fill="#1f3b52"/><rect x="458" y="30" width="122" height="66" rx="8" fill="#e6f3ea" stroke="#3c8a5a" stroke-width="2"/><text x="519" y="59" font-size="14" fill="#1f3b52" text-anchor="middle" font-weight="bold">your Python's</text><text x="519" y="76.5" font-size="14" fill="#1f3b52" text-anchor="middle" font-weight="bold">site-packages</text><line x1="434" y1="63" x2="447.8" y2="63" stroke="#1f3b52" stroke-width="2.2" stroke-linecap="round"/><polygon points="455,63 447,67 447,59" fill="#1f3b52"/><rect x="606" y="30" width="122" height="66" rx="8" fill="#efe9f7" stroke="#6b4aa8" stroke-width="2"/><text x="667" y="59" font-size="14" fill="#1f3b52" text-anchor="middle" font-weight="bold">import pygame</text><text x="667" y="76.5" font-size="14" fill="#1f3b52" text-anchor="middle" font-weight="bold">in any program</text><line x1="582" y1="63" x2="595.8" y2="63" stroke="#1f3b52" stroke-width="2.2" stroke-linecap="round"/><polygon points="603,63 595,67 595,59" fill="#1f3b52"/><text x="75" y="120" font-size="13" fill="#5b6b78" text-anchor="middle">you type</text><text x="223" y="120" font-size="13" fill="#5b6b78" text-anchor="middle">pip asks</text><text x="371" y="120" font-size="13" fill="#5b6b78" text-anchor="middle">pip downloads</text><text x="519" y="120" font-size="13" fill="#5b6b78" text-anchor="middle">pip unpacks</text><text x="667" y="120" font-size="13" fill="#5b6b78" text-anchor="middle">you use it</text><text x="380" y="12" font-size="13" fill="#1f3b52" text-anchor="middle" font-weight="bold">WHAT HAPPENS WHEN YOU INSTALL</text></svg>
+            <div class="diagram-caption">A wheel is a ready-to-unpack package, so installing PyGame does not compile anything. The package carries SDL along with it, which is why one command is enough.</div>
+        </div>
+<h4>Route A: Thonny</h4>
+<ol><li>Open Thonny and choose <strong>Tools, then Manage packages</strong>.</li><li>Type <code class="code-lesson-il">pygame</code> in the search box and press <strong>Search on PyPI</strong>.</li><li>Click the <code class="code-lesson-il">pygame</code> result, then click <strong>Install</strong>. Wait for the log to say it finished.</li></ol>
+        <div class="diagram">
+<svg viewBox="0 0 760 270" style="max-width:1140px;min-width:608px" xmlns="http://www.w3.org/2000/svg"><rect x="40" y="10" width="680" height="250" rx="8" fill="#fff" stroke="#9aa8b4" stroke-width="2"/><rect x="40" y="10" width="680" height="30" rx="8" fill="#dfe6ec" stroke="#9aa8b4" stroke-width="2"/><text x="380" y="30" font-size="14" fill="#1f3b52" text-anchor="middle" font-weight="bold">Manage packages</text><rect x="60" y="56" width="470" height="32" rx="4" fill="#fff" stroke="#2e5a80" stroke-width="2"/><text x="295" y="77.1" font-size="15" fill="#1f3b52" text-anchor="middle" style="font-family:'Courier New',monospace">pygame</text><rect x="544" y="56" width="160" height="32" rx="6" fill="#eaf1f7" stroke="#2e5a80" stroke-width="2"/><text x="624" y="76.8" font-size="14" fill="#1f3b52" text-anchor="middle" font-weight="bold">Search on PyPI</text><rect x="60" y="104" width="270" height="140" rx="4" fill="#f2f5f7" stroke="#cfd9e1" stroke-width="1.5"/><rect x="66" y="112" width="258" height="28" rx="4" fill="#fff4d6" stroke="#b8860b" stroke-width="1.5"/><text x="195" y="131.1" font-size="15" fill="#1f3b52" text-anchor="middle" font-weight="bold" style="font-family:'Courier New',monospace">pygame</text><text x="80" y="164" font-size="14" fill="#5b6b78" text-anchor="start">pygame-menu</text><text x="80" y="190" font-size="14" fill="#5b6b78" text-anchor="start">pygame-gui</text><text x="80" y="216" font-size="14" fill="#5b6b78" text-anchor="start">pygame-widgets</text><rect x="344" y="104" width="360" height="140" rx="4" fill="#fff" stroke="#cfd9e1" stroke-width="1.5"/><text x="360" y="130" font-size="16" fill="#1f3b52" text-anchor="start" font-weight="bold">pygame</text><text x="360" y="154" font-size="14" fill="#5b6b78" text-anchor="start">Python Game Development</text><text x="360" y="176" font-size="14" fill="#5b6b78" text-anchor="start">Latest version: 2.6.1</text><rect x="360" y="196" width="110" height="32" rx="6" fill="#3c8a5a" stroke="#3c8a5a" stroke-width="2"/><text x="415" y="217.1" font-size="15" fill="#fff" text-anchor="middle" font-weight="bold">Install</text></svg>
+            <div class="diagram-caption">A sketch of the package manager. Search, pick the exact name pygame (the others are add-ons made by other people), and press Install.</div>
+        </div>
+<h4>Route B: the terminal</h4>
+<p>Open a terminal (on Windows, the Command Prompt or PowerShell) and run one line. If <code class="code-lesson-il">pip</code> is not recognised, try the second form, which asks Python itself to run pip.</p>
+<div class="code-block" data-lang="shell">
+<div class="code-block-header">
+<span class="code-block-filename">terminal</span>
+<span class="code-block-lang">Shell</span>
+</div>
+<span class="code-lesson-bl">pip install pygame
+
+# or, if the line above is not found:
+python -m pip install pygame
+</span>
+</div>
+<div class="note warn"><strong>Heads up</strong><p>On some Linux and macOS setups the command is <code class="code-lesson-il">python3</code> and <code class="code-lesson-il">pip3</code>. If you use a virtual environment for class work, activate it <strong>before</strong> installing so the package lands in the right place.</p></div>
+
+<h3>Part 3. Check That It Works</h3>
+<p>Make a new file called <code class="code-lesson-il">check.py</code>, run it, and read what it prints. If you see a version number, you are ready.</p>
+<div class="code-block" data-lang="python">
+<div class="code-block-header">
+<span class="code-block-filename">check.py</span>
+<span class="code-block-lang">Python</span>
+</div>
+<span class="code-lesson-bl">import pygame
+
+print(pygame.version.ver)
+print(pygame.get_sdl_version())
+</span>
+</div>
+<p>The first line prints PyGame's own version and the second prints the SDL version underneath it. You will also see a greeting line from the PyGame community the first time you import it; that is normal.</p>
+
+<h3>Part 4. Your First Window</h3>
+<p>Here is the smallest useful PyGame program. Read it top to bottom before running it, and notice that each line does exactly one job.</p>
+<div class="code-block" data-lang="python">
+<div class="code-block-header">
+<span class="code-block-filename">hello_window.py</span>
+<span class="code-block-lang">Python</span>
+</div>
+<span class="code-lesson-bl">import pygame
+
+pygame.init()
+screen = pygame.display.set_mode((640, 360))
+pygame.display.set_caption("Hello PyGame")
+
+screen.fill((30, 40, 60))
+pygame.draw.rect(screen, (240, 180, 60), (100, 80, 120, 80))
+pygame.display.flip()
+
+pygame.time.wait(3000)
+pygame.quit()
+</span>
+</div>
+        <div class="diagram">
+<svg viewBox="0 0 760 318" style="max-width:1140px;min-width:608px" xmlns="http://www.w3.org/2000/svg"><rect x="20" y="12" width="250" height="38" rx="6" fill="#f2f5f7" stroke="#5b6b78" stroke-width="2"/><text x="145" y="35.8" font-size="14" fill="#1f3b52" text-anchor="middle" font-weight="bold" style="font-family:'Courier New',monospace">pygame.init()</text><text x="290" y="36" font-size="15" fill="#1f3b52" text-anchor="start">start PyGame's modules</text><rect x="20" y="62" width="250" height="38" rx="6" fill="#eaf1f7" stroke="#2e5a80" stroke-width="2"/><text x="145" y="85.8" font-size="14" fill="#1f3b52" text-anchor="middle" font-weight="bold" style="font-family:'Courier New',monospace">set_mode((640, 360))</text><text x="290" y="86" font-size="15" fill="#1f3b52" text-anchor="start">open a window and get its Surface</text><line x1="145" y1="50" x2="145" y2="55.7" stroke="#1f3b52" stroke-width="2" stroke-linecap="round"/><polygon points="145,62 141.5,55 148.5,55" fill="#1f3b52"/><rect x="20" y="112" width="250" height="38" rx="6" fill="#e6f3ea" stroke="#3c8a5a" stroke-width="2"/><text x="145" y="135.8" font-size="14" fill="#1f3b52" text-anchor="middle" font-weight="bold" style="font-family:'Courier New',monospace">screen.fill(color)</text><text x="290" y="136" font-size="15" fill="#1f3b52" text-anchor="start">paint every pixel one color</text><line x1="145" y1="100" x2="145" y2="105.7" stroke="#1f3b52" stroke-width="2" stroke-linecap="round"/><polygon points="145,112 141.5,105 148.5,105" fill="#1f3b52"/><rect x="20" y="162" width="250" height="38" rx="6" fill="#fbece3" stroke="#c0693f" stroke-width="2"/><text x="145" y="185.8" font-size="14" fill="#1f3b52" text-anchor="middle" font-weight="bold" style="font-family:'Courier New',monospace">draw.rect(...)</text><text x="290" y="186" font-size="15" fill="#1f3b52" text-anchor="start">paint a rectangle on top</text><line x1="145" y1="150" x2="145" y2="155.7" stroke="#1f3b52" stroke-width="2" stroke-linecap="round"/><polygon points="145,162 141.5,155 148.5,155" fill="#1f3b52"/><rect x="20" y="212" width="250" height="38" rx="6" fill="#fff4d6" stroke="#b8860b" stroke-width="2"/><text x="145" y="235.8" font-size="14" fill="#1f3b52" text-anchor="middle" font-weight="bold" style="font-family:'Courier New',monospace">display.flip()</text><text x="290" y="236" font-size="15" fill="#1f3b52" text-anchor="start">show the finished picture</text><line x1="145" y1="200" x2="145" y2="205.7" stroke="#1f3b52" stroke-width="2" stroke-linecap="round"/><polygon points="145,212 141.5,205 148.5,205" fill="#1f3b52"/><rect x="20" y="262" width="250" height="38" rx="6" fill="#f2f5f7" stroke="#5b6b78" stroke-width="2"/><text x="145" y="285.8" font-size="14" fill="#1f3b52" text-anchor="middle" font-weight="bold" style="font-family:'Courier New',monospace">pygame.quit()</text><text x="290" y="286" font-size="15" fill="#1f3b52" text-anchor="start">shut everything down</text><line x1="145" y1="250" x2="145" y2="255.7" stroke="#1f3b52" stroke-width="2" stroke-linecap="round"/><polygon points="145,262 141.5,255 148.5,255" fill="#1f3b52"/><rect x="560" y="62" width="170" height="96" rx="6" fill="#fff" stroke="#9aa8b4" stroke-width="2"/><rect x="560" y="62" width="170" height="18" rx="6" fill="#dfe6ec" stroke="#9aa8b4" stroke-width="1.5"/><rect x="560" y="80" width="170" height="78" rx="0" fill="#1e2a3c" stroke="#9aa8b4" stroke-width="1"/><rect x="582" y="96" width="44" height="36" rx="0" fill="#f0b43c" stroke="#f0b43c" stroke-width="1"/><text x="645" y="178" font-size="13" fill="#5b6b78" text-anchor="middle">what you see</text></svg>
+            <div class="diagram-caption">The six lines of the program, in order, and the picture they produce. Notice that drawing and showing are separate steps: nothing appears until the flip.</div>
+        </div>
+<p>When you run it, a window appears for three seconds and then closes. It closes because the program reaches the end. A real game needs to keep running until the player decides to stop, and that is the subject of the next lesson.</p>
+
+<h3>Part 5. The Screen Is a Surface</h3>
+<p>The value <code class="code-lesson-il">set_mode</code> returns is called <code class="code-lesson-il">screen</code>, and it is a <strong>Surface</strong>: a rectangle of pixels in memory. Almost everything in PyGame is a Surface. Your window is a Surface, an image loaded from disk is a Surface, and a line of rendered text is a Surface. Drawing means changing the pixels of one of them.</p>
+<p>Pixels are located with <strong>x</strong> and <strong>y</strong>. This is where many beginners trip, because the vertical axis is flipped from the one in a math class.</p>
+        <div class="diagram">
+<svg viewBox="0 0 760 380" style="max-width:1140px;min-width:608px" xmlns="http://www.w3.org/2000/svg"><rect x="90" y="40" width="480" height="270" rx="0" fill="#1e2a3c" stroke="#2e5a80" stroke-width="2.5"/><line x1="210" y1="40" x2="210" y2="310" stroke="#3a4a60" stroke-width="1" stroke-linecap="round" stroke-dasharray="4 4"/><line x1="90" y1="107.5" x2="570" y2="107.5" stroke="#3a4a60" stroke-width="1" stroke-linecap="round" stroke-dasharray="4 4"/><line x1="330" y1="40" x2="330" y2="310" stroke="#3a4a60" stroke-width="1" stroke-linecap="round" stroke-dasharray="4 4"/><line x1="90" y1="175" x2="570" y2="175" stroke="#3a4a60" stroke-width="1" stroke-linecap="round" stroke-dasharray="4 4"/><line x1="450" y1="40" x2="450" y2="310" stroke="#3a4a60" stroke-width="1" stroke-linecap="round" stroke-dasharray="4 4"/><line x1="90" y1="242.5" x2="570" y2="242.5" stroke="#3a4a60" stroke-width="1" stroke-linecap="round" stroke-dasharray="4 4"/><line x1="80" y1="22" x2="231.9" y2="22" stroke="#c0693f" stroke-width="2.6" stroke-linecap="round"/><polygon points="240,22 231,26.5 231,17.5" fill="#c0693f"/><text x="258" y="27" font-size="14" fill="#c0693f" text-anchor="start" font-weight="bold">x grows right</text><line x1="60" y1="36" x2="60" y2="151.9" stroke="#3c8a5a" stroke-width="2.6" stroke-linecap="round"/><polygon points="60,160 55.5,151 64.5,151" fill="#3c8a5a"/><text x="46" y="120" font-size="14" fill="#3c8a5a" font-weight="bold" transform="rotate(-90 46 120)" text-anchor="middle">y grows DOWN</text><circle cx="90" cy="40" r="6" fill="#f0b43c"/><text x="100" y="62" font-size="14" fill="#f0b43c" text-anchor="start" font-weight="bold" style="font-family:'Courier New',monospace">(0, 0)</text><circle cx="330" cy="175" r="6" fill="#f0b43c"/><text x="330" y="161" font-size="14" fill="#f0b43c" text-anchor="middle" font-weight="bold" style="font-family:'Courier New',monospace">(320, 180)</text><circle cx="569.2" cy="309.2" r="6" fill="#f0b43c"/><text x="559.2" y="297.2" font-size="14" fill="#f0b43c" text-anchor="end" font-weight="bold" style="font-family:'Courier New',monospace">(639, 359)</text><text x="330" y="338" font-size="14" fill="#1f3b52" text-anchor="middle">set_mode((640, 360)): 640 pixels wide, 360 pixels tall</text><text x="330" y="358" font-size="14" fill="#5b6b78" text-anchor="middle">the last pixel is (639, 359), because counting starts at 0</text></svg>
+            <div class="diagram-caption">PyGame's coordinate system. The origin is the top left corner. Moving right increases x, and moving <strong>down</strong> increases y. A game object moving up the screen has a shrinking y.</div>
+        </div>
+<div class="note try"><strong>Check yourself</strong><p>A window is 800 by 600. Which corner has the biggest y? What are the coordinates of the pixel exactly in the middle?</p></div>
+<details><summary>Show answer</summary><p>The bottom edge has the biggest y, so the bottom left and bottom right corners (the biggest is y = 599). The middle is about (400, 300).</p></details>
+
+<h3>Part 6. Colors Are Three Numbers</h3>
+<p>Colors in PyGame are tuples of three whole numbers from 0 to 255 for <strong>red, green and blue</strong>. This is additive color, like stage lights: all zeros is black, all 255s is white, and mixing the lights makes new colors.</p>
+        <div class="diagram">
+<svg viewBox="0 0 760 274" style="max-width:1140px;min-width:608px" xmlns="http://www.w3.org/2000/svg"><rect x="14" y="12" width="170" height="70" rx="8" fill="#ff0000" stroke="#9aa8b4" stroke-width="2"/><text x="99" y="104" font-size="13" fill="#1f3b52" text-anchor="middle" style="font-family:'Courier New',monospace">(255, 0, 0)</text><text x="99" y="124" font-size="14" fill="#5b6b78" text-anchor="middle">red</text><rect x="198" y="12" width="170" height="70" rx="8" fill="#00ff00" stroke="#9aa8b4" stroke-width="2"/><text x="283" y="104" font-size="13" fill="#1f3b52" text-anchor="middle" style="font-family:'Courier New',monospace">(0, 255, 0)</text><text x="283" y="124" font-size="14" fill="#5b6b78" text-anchor="middle">green</text><rect x="382" y="12" width="170" height="70" rx="8" fill="#0000ff" stroke="#9aa8b4" stroke-width="2"/><text x="467" y="104" font-size="13" fill="#1f3b52" text-anchor="middle" style="font-family:'Courier New',monospace">(0, 0, 255)</text><text x="467" y="124" font-size="14" fill="#5b6b78" text-anchor="middle">blue</text><rect x="566" y="12" width="170" height="70" rx="8" fill="#ffff00" stroke="#9aa8b4" stroke-width="2"/><text x="651" y="104" font-size="13" fill="#1f3b52" text-anchor="middle" style="font-family:'Courier New',monospace">(255, 255, 0)</text><text x="651" y="124" font-size="14" fill="#5b6b78" text-anchor="middle">red + green</text><rect x="14" y="142" width="170" height="70" rx="8" fill="#000000" stroke="#9aa8b4" stroke-width="2"/><text x="99" y="234" font-size="13" fill="#1f3b52" text-anchor="middle" style="font-family:'Courier New',monospace">(0, 0, 0)</text><text x="99" y="254" font-size="14" fill="#5b6b78" text-anchor="middle">black</text><rect x="198" y="142" width="170" height="70" rx="8" fill="#ffffff" stroke="#9aa8b4" stroke-width="2"/><text x="283" y="234" font-size="13" fill="#1f3b52" text-anchor="middle" style="font-family:'Courier New',monospace">(255, 255, 255)</text><text x="283" y="254" font-size="14" fill="#5b6b78" text-anchor="middle">white</text><rect x="382" y="142" width="170" height="70" rx="8" fill="#808080" stroke="#9aa8b4" stroke-width="2"/><text x="467" y="234" font-size="13" fill="#1f3b52" text-anchor="middle" style="font-family:'Courier New',monospace">(128, 128, 128)</text><text x="467" y="254" font-size="14" fill="#5b6b78" text-anchor="middle">mid gray</text><rect x="566" y="142" width="170" height="70" rx="8" fill="#f0b43c" stroke="#9aa8b4" stroke-width="2"/><text x="651" y="234" font-size="13" fill="#1f3b52" text-anchor="middle" style="font-family:'Courier New',monospace">(240, 180, 60)</text><text x="651" y="254" font-size="14" fill="#5b6b78" text-anchor="middle">amber</text></svg>
+            <div class="diagram-caption">Eight colors and the tuples that make them. Yellow surprises people: red light plus green light looks yellow.</div>
+        </div>
+<p>Naming your colors once at the top of a file saves you from sprinkling mystery numbers through the program.</p>
+<div class="code-block" data-lang="python">
+<div class="code-block-header">
+<span class="code-block-filename">colors.py</span>
+<span class="code-block-lang">Python</span>
+</div>
+<span class="code-lesson-bl">import pygame
+
+BG = (30, 40, 60)
+AMBER = (240, 180, 60)
+WHITE = (255, 255, 255)
+
+pygame.init()
+screen = pygame.display.set_mode((320, 180))
+screen.fill(BG)
+pygame.draw.circle(screen, AMBER, (160, 90), 40)
+pygame.draw.line(screen, WHITE, (0, 0), (320, 180), 3)
+pygame.display.flip()
+pygame.time.wait(2000)
+pygame.quit()
+</span>
+</div>
+
+<h3>Troubleshooting</h3>
+<table><tr><th>Symptom</th><th>Likely cause</th><th>Fix</th></tr><tr><td><code class="code-lesson-il">ModuleNotFoundError: No module named 'pygame'</code></td><td>Installed into a different Python than the one running your file</td><td>Install again from the same Python or virtual environment your editor uses</td></tr><tr><td>Window opens then instantly closes</td><td>The program ran to its last line</td><td>Expected for now. A game loop (next lesson) keeps it open</td></tr><tr><td>A black or white window and nothing else</td><td>Forgot <code class="code-lesson-il">display.flip()</code></td><td>Call flip after drawing</td></tr><tr><td>The window says Not Responding</td><td>No event handling in a long-running program</td><td>Fixed by the event loop in the next lesson</td></tr></table>
+
+<h3>Key Ideas</h3>
+<ul><li>PyGame wraps SDL, which talks to the operating system for you.</li><li>Install with <code class="code-lesson-il">pip install pygame</code> or Thonny's package manager.</li><li>The screen is a <strong>Surface</strong>; drawing changes its pixels, and <code class="code-lesson-il">flip()</code> shows the result.</li><li>The origin is the top left, x grows right and <strong>y grows down</strong>.</li><li>Colors are <code class="code-lesson-il">(red, green, blue)</code> tuples from 0 to 255.</li></ul>
+    </body>
+</html>

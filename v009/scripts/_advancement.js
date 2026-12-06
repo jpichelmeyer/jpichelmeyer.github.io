@@ -8,20 +8,20 @@ const FALLBACK_PREFIX_COLOR = '#d8d5cf';
 
 const TERMS = [
     { label: 'AY 2027-2028 Spring', courses: [
-        { prefixes: ['CSC'],        num: '1810', name: 'Principles of CS I',                                nameShort: 'Principles of CS I' },
         { prefixes: ['CSC'],        num: '2710', name: 'Game Development I',                                nameShort: 'Game Development I' },
         { prefixes: ['CSC'],        num: '3510', name: 'Computer Organization',                             nameShort: 'Computer Organization' },
+        { prefixes: ['CSC'],        num: '3830', name: 'Generative Artificial Intelligence',                nameShort: 'Generative AI' },
     ]},
     { label: 'AY 2027-2028 J-term', courses: [
         { prefixes: ['CSC'],        num: '2430', name: 'Artificial Life',                                   nameShort: 'Artificial Life' },
     ]},
     { label: 'AY 2027-2028 Fall', courses: [
         { prefixes: ['CSC'],        num: '1100', name: 'Introduction to Computing',                         nameShort: 'Intro to Computing' },
-        { prefixes: ['CSC'],        num: '1820', name: 'Principles of CS II',                               nameShort: 'Principles of CS II' },
         { prefixes: ['CSC'],        num: '2560', name: 'Data Structures and Algorithms',                    nameShort: 'Data Structures' },
+        { prefixes: ['CSC'],        num: '3630', name: 'Reinforcement Learning',                            nameShort: 'Reinforcement Learning' },
+
     ]},
     { label: 'AY 2026-2027 Spring', courses: [
-        { prefixes: ['CSC'],        num: '1810', name: 'Principles of CS I',                                nameShort: 'Principles of CS I' },
         { prefixes: ['CSC'],        num: '2710', name: 'Game Development I',                                nameShort: 'Game Development I' },
         { prefixes: ['CSC'],        num: '3530', name: 'Artificial Intelligence and Cognitive Modeling',    nameShort: 'AI and Cognitive Mod' },
         { prefixes: ['CSC', 'EGR'], num: '4110', name: 'Internet of Things',                                nameShort: 'Internet of Things' },
@@ -43,16 +43,17 @@ const CAT_INKS = ['#2b6f4e', '#5b2d8e', '#2b4f9e', '#9e2b2b', '#a0661a', '#1f7f8
 const COURSE_CATEGORY = {
     'CSC 1100': ['General Education / Outreach'],
     'CSC 2430': ['General Education / Outreach', 'Artificial Intelligence'],
-    'MTH 1220': ['General Education / Outreach', 'Cross-Departmental'],
     'CSC 1810': ['Core All Programs'],
     'CSC 1820': ['Core All Programs'],
     'CSC 2560': ['Core All Programs'],
     'CSC 3510': ['Core All Programs', 'Physical Computing'],
     'CSC 2710': ['Game Dev'],
     'CSC 3530': ['Artificial Intelligence', 'Elective'],
+    'CSC 3630': ['Artificial Intelligence', 'Elective'],
     'CSC 3730': ['Artificial Intelligence', 'Game Dev', 'Elective'],
     'CSC 4110': ['Physical Computing', 'Elective', 'Cross-Departmental'],
     'CSC 4900': ['Elective'],
+    'MTH 1220': ['General Education / Outreach', 'Cross-Departmental'],
 };
 
 const PLAB_PROJECTS = [
@@ -283,8 +284,11 @@ const scholarshipItems = a => [
 const RECRUITMENT = [
     { label: 'AY 2026-2027 J-term', events: [
         { date: '2027 01 18', day: 'Monday', name: 'Engineering and Computing Scholars Day' },
+        { date: '2027 01 17', day: 'Sunday', name: '2027 Wisconn Valley Robotics (Elementary)' },
+        { date: '2027 01 16', day: 'Saturday', name: '2027 Wisconn valley Robotics (High school)' },
     ]},
     { label: 'AY 2026-2027 Fall', events: [
+        { date: '2026 12 10', day: 'Thursday', name: 'Student Spring Scholarship' },
         { date: '2026 11 11', day: 'Wednesday', name: 'Science and Engineering Career Fair' },
         { date: '2026 10 24', day: 'Saturday', name: 'Science and Engineering Visit Day' },
         { date: '2026 10 12', day: 'Monday', name: 'Explore Carthage' },

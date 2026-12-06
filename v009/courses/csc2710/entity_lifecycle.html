@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8">
+        <title>CSC 2710</title>
+        <link rel="stylesheet" href="../../styles/lessons_shared.css">
+        <link rel="stylesheet" href="../../styles/lessons_bars.css">
+        <style>
+            .diagram svg text { font-family: Arial, Helvetica, sans-serif; }
+            .diagram { overflow-x: auto; }
+            .diagram-caption { font-size: 0.95em; line-height: 1.5; }
+            details { margin: 10px 0; }
+            details > summary { cursor: pointer; font-weight: bold; padding: 4px 0; }
+            .note { margin: 18px 0 22px; padding: 12px 18px; background: #eaf1f7; border-left: 6px solid #2e5a80; border-radius: 6px; }
+            .note p:last-child { margin-bottom: 0; }
+            .note.warn { background: #fbece3; border-left-color: #c0693f; }
+            .note.try { background: #e6f3ea; border-left-color: #3c8a5a; }
+            .note.cs { background: #efe9f7; border-left-color: #6b4aa8; }
+            .note > strong:first-child { display: block; margin-bottom: 4px; }
+        </style>
+    </head>
+
+    <body>
+<p>So far the world has been a single square. Real games are full of <strong>things</strong>: a player, enemies, bullets, coins, doors, particles. Things appear, behave for a while, and eventually vanish. This lesson gives you a simple, repeatable way to manage them so that your game can hold ten things or ten thousand without turning into spaghetti.</p>
+
+<h3>Part 1. What Is an Entity</h3>
+<p>An <strong>entity</strong> is anything in the game world that has its own state and its own behavior. State means data it remembers, such as a position, a speed or a health score. Behavior means what it does each frame. Players, bullets and coins are entities; the score label and the background usually are not.</p>
+        <div class="diagram">
+<svg viewBox="0 0 760 256" style="max-width:1140px;min-width:608px" xmlns="http://www.w3.org/2000/svg"><rect x="20" y="20" width="330" height="220" rx="10" fill="#fff" stroke="#2e5a80" stroke-width="2.5"/><rect x="20" y="20" width="330" height="36" rx="8" fill="#2e5a80" stroke="#2e5a80" stroke-width="2"/><text x="185" y="43.4" font-size="16" fill="#fff" text-anchor="middle" font-weight="bold" style="font-family:'Courier New',monospace">class Bullet</text><text x="40" y="84" font-size="13" fill="#3c8a5a" text-anchor="start" font-weight="bold">STATE (what it remembers)</text><rect x="40" y="96" width="68" height="30" rx="6" fill="#e6f3ea" stroke="#3c8a5a" stroke-width="1.5"/><text x="74" y="115.4" font-size="13" fill="#1f3b52" text-anchor="middle" style="font-family:'Courier New',monospace">x, y</text><rect x="116" y="96" width="68" height="30" rx="6" fill="#e6f3ea" stroke="#3c8a5a" stroke-width="1.5"/><text x="150" y="115.4" font-size="13" fill="#1f3b52" text-anchor="middle" style="font-family:'Courier New',monospace">speed</text><rect x="192" y="96" width="68" height="30" rx="6" fill="#e6f3ea" stroke="#3c8a5a" stroke-width="1.5"/><text x="226" y="115.4" font-size="13" fill="#1f3b52" text-anchor="middle" style="font-family:'Courier New',monospace">age</text><rect x="268" y="96" width="68" height="30" rx="6" fill="#e6f3ea" stroke="#3c8a5a" stroke-width="1.5"/><text x="302" y="115.4" font-size="13" fill="#1f3b52" text-anchor="middle" style="font-family:'Courier New',monospace">alive</text><text x="40" y="160" font-size="13" fill="#c0693f" text-anchor="start" font-weight="bold">BEHAVIOR (what it does)</text><rect x="40" y="172" width="140" height="34" rx="6" fill="#fbece3" stroke="#c0693f" stroke-width="1.5"/><text x="110" y="193.4" font-size="13" fill="#1f3b52" text-anchor="middle" style="font-family:'Courier New',monospace">update(dt)</text><rect x="190" y="172" width="140" height="34" rx="6" fill="#fbece3" stroke="#c0693f" stroke-width="1.5"/><text x="260" y="193.4" font-size="13" fill="#1f3b52" text-anchor="middle" style="font-family:'Courier New',monospace">draw(screen)</text><text x="40" y="230" font-size="12" fill="#5b6b78" text-anchor="start">one blueprint, many bullets</text><rect x="440" y="60" width="84" height="62" rx="6" fill="#eaf1f7" stroke="#2e5a80" stroke-width="2"/><text x="482" y="82" font-size="13" fill="#2e5a80" text-anchor="middle" font-weight="bold" style="font-family:'Courier New',monospace">bullet</text><text x="482" y="100" font-size="11.5" fill="#1f3b52" text-anchor="middle" style="font-family:'Courier New',monospace">x=100</text><text x="482" y="114" font-size="11.5" fill="#1f3b52" text-anchor="middle" style="font-family:'Courier New',monospace">y=300</text><rect x="540" y="72" width="84" height="62" rx="6" fill="#eaf1f7" stroke="#2e5a80" stroke-width="2"/><text x="582" y="94" font-size="13" fill="#2e5a80" text-anchor="middle" font-weight="bold" style="font-family:'Courier New',monospace">bullet</text><text x="582" y="112" font-size="11.5" fill="#1f3b52" text-anchor="middle" style="font-family:'Courier New',monospace">x=180</text><text x="582" y="126" font-size="11.5" fill="#1f3b52" text-anchor="middle" style="font-family:'Courier New',monospace">y=210</text><rect x="640" y="84" width="84" height="62" rx="6" fill="#eaf1f7" stroke="#2e5a80" stroke-width="2"/><text x="682" y="106" font-size="13" fill="#2e5a80" text-anchor="middle" font-weight="bold" style="font-family:'Courier New',monospace">bullet</text><text x="682" y="124" font-size="11.5" fill="#1f3b52" text-anchor="middle" style="font-family:'Courier New',monospace">x=260</text><text x="682" y="138" font-size="11.5" fill="#1f3b52" text-anchor="middle" style="font-family:'Courier New',monospace">y=120</text><line x1="352" y1="130" x2="428.1" y2="111.9" stroke="#5b6b78" stroke-width="2.2" stroke-linecap="round"/><polygon points="436,110 428.3,116.5 426.2,107.7" fill="#5b6b78"/><text x="590" y="180" font-size="13" fill="#5b6b78" text-anchor="middle">three objects made from the same class,</text><text x="590" y="198" font-size="13" fill="#5b6b78" text-anchor="middle">each with its own values</text></svg>
+            <div class="diagram-caption">A class is the blueprint, an object is one thing built from it. Each bullet has its own position and age, but they all share the same behavior.</div>
+        </div>
+
+<h3>Part 2. Four Stages of Life</h3>
+<p>Almost every entity in every engine passes through the same four stages. Learning these names now pays off for the rest of the course, because Godot and Unity use them too.</p>
+        <div class="diagram">
+<svg viewBox="0 0 760 214" style="max-width:1140px;min-width:608px" xmlns="http://www.w3.org/2000/svg"><rect x="20" y="70" width="150" height="100" rx="12" fill="#eaf1f7" stroke="#2e5a80" stroke-width="2.5"/><text x="95" y="102" font-size="17" fill="#2e5a80" text-anchor="middle" font-weight="bold">CREATE</text><text x="95" y="126" font-size="13" fill="#1f3b52" text-anchor="middle">set up state,</text><text x="95" y="144" font-size="13" fill="#1f3b52" text-anchor="middle">add to the world</text><rect x="204" y="70" width="150" height="100" rx="12" fill="#e6f3ea" stroke="#3c8a5a" stroke-width="2.5"/><text x="279" y="102" font-size="17" fill="#3c8a5a" text-anchor="middle" font-weight="bold">UPDATE</text><text x="279" y="126" font-size="13" fill="#1f3b52" text-anchor="middle">think, move,</text><text x="279" y="144" font-size="13" fill="#1f3b52" text-anchor="middle">check rules</text><line x1="172" y1="120" x2="192.9" y2="120" stroke="#1f3b52" stroke-width="2.4" stroke-linecap="round"/><polygon points="201,120 192,124.5 192,115.5" fill="#1f3b52"/><rect x="388" y="70" width="150" height="100" rx="12" fill="#fbece3" stroke="#c0693f" stroke-width="2.5"/><text x="463" y="102" font-size="17" fill="#c0693f" text-anchor="middle" font-weight="bold">DRAW</text><text x="463" y="126" font-size="13" fill="#1f3b52" text-anchor="middle">paint itself</text><text x="463" y="144" font-size="13" fill="#1f3b52" text-anchor="middle">on screen</text><line x1="356" y1="120" x2="376.9" y2="120" stroke="#1f3b52" stroke-width="2.4" stroke-linecap="round"/><polygon points="385,120 376,124.5 376,115.5" fill="#1f3b52"/><rect x="572" y="70" width="150" height="100" rx="12" fill="#fbe9e7" stroke="#b3261e" stroke-width="2.5"/><text x="647" y="102" font-size="17" fill="#b3261e" text-anchor="middle" font-weight="bold">DESTROY</text><text x="647" y="126" font-size="13" fill="#1f3b52" text-anchor="middle">remove from</text><text x="647" y="144" font-size="13" fill="#1f3b52" text-anchor="middle">the world</text><line x1="540" y1="120" x2="560.9" y2="120" stroke="#1f3b52" stroke-width="2.4" stroke-linecap="round"/><polygon points="569,120 560,124.5 560,115.5" fill="#1f3b52"/><path d="M 377 66 C 377 20 475 20 475 66" fill="none" stroke="#5b6b78" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><polygon points="377,70 371,56 383,56" fill="#5b6b78" stroke="#5b6b78" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/><text x="426" y="24" font-size="13" fill="#5b6b78" text-anchor="middle" font-weight="bold">every frame</text><text x="95" y="196" font-size="13" fill="#5b6b78" text-anchor="middle" font-weight="bold">once</text><text x="655" y="196" font-size="13" fill="#5b6b78" text-anchor="middle" font-weight="bold">once</text><text x="380" y="196" font-size="13" fill="#5b6b78" text-anchor="middle" font-weight="bold">many times: once per frame</text></svg>
+            <div class="diagram-caption">Create once, then repeat update and draw for as long as the entity lives, then destroy once. Between creation and destruction, the entity spends nearly all of its time in the middle loop.</div>
+        </div>
+
+<h3>Part 3. A Simple Entity Class</h3>
+<p>Here is the lifecycle in code. The class has an <code class="code-lesson-il">__init__</code> (create), an <code class="code-lesson-il">update</code> and a <code class="code-lesson-il">draw</code>, and a flag called <code class="code-lesson-il">alive</code> that says whether the entity should still be in the world.</p>
+<div class="code-block" data-lang="python">
+<div class="code-block-header">
+<span class="code-block-filename">bullet_class.py</span>
+<span class="code-block-lang">Python</span>
+</div>
+<span class="code-lesson-bl">class Bullet:
+    def __init__(self, x, y):
+        self.x = x
+        self.y = y
+        self.speed = 420.0
+        self.alive = True
+
+    def update(self, dt):
+        self.y -= self.speed * dt
+        if self.y &lt; -10:
+            self.alive = False
+
+    def draw(self, screen):
+        pygame.draw.circle(screen, (255, 255, 255), (int(self.x), int(self.y)), 5)
+</span>
+</div>
+<div class="note cs"><strong>Coming from C#</strong><p><code class="code-lesson-il">__init__</code> plays the role of a C# constructor, and <code class="code-lesson-il">self</code> is the same idea as <code class="code-lesson-il">this</code>, except Python makes you write it explicitly in every method. Fields are not declared up front: assigning <code class="code-lesson-il">self.x = x</code> in <code class="code-lesson-il">__init__</code> creates the field.</p></div>
+
+<h3>Part 4. Keeping Entities in a List</h3>
+<p>A game rarely has just one bullet. The standard approach is to keep all entities in a list. Each frame the loop visits each entity once for update and once for draw. The loop does not need to know what kind of thing it is dealing with, it simply asks every entity to do its job.</p>
+        <div class="diagram">
+<svg viewBox="0 0 760 232" style="max-width:1140px;min-width:608px" xmlns="http://www.w3.org/2000/svg"><text x="20" y="22" font-size="15" fill="#1f3b52" text-anchor="start" font-weight="bold">entities = [ ... ]</text><rect x="20" y="34" width="92" height="40" rx="6" fill="#fff4d6" stroke="#b8860b" stroke-width="2"/><text x="66" y="58.8" font-size="14" fill="#1f3b52" text-anchor="middle" font-weight="bold">player</text><rect x="120" y="34" width="92" height="40" rx="6" fill="#fbece3" stroke="#c0693f" stroke-width="2"/><text x="166" y="58.8" font-size="14" fill="#1f3b52" text-anchor="middle" font-weight="bold">enemy</text><rect x="220" y="34" width="92" height="40" rx="6" fill="#eaf1f7" stroke="#2e5a80" stroke-width="2"/><text x="266" y="58.8" font-size="14" fill="#1f3b52" text-anchor="middle" font-weight="bold">bullet</text><rect x="320" y="34" width="92" height="40" rx="6" fill="#eaf1f7" stroke="#2e5a80" stroke-width="2"/><text x="366" y="58.8" font-size="14" fill="#1f3b52" text-anchor="middle" font-weight="bold">bullet</text><rect x="420" y="34" width="92" height="40" rx="6" fill="#fbece3" stroke="#c0693f" stroke-width="2"/><text x="466" y="58.8" font-size="14" fill="#1f3b52" text-anchor="middle" font-weight="bold">enemy</text><rect x="20" y="120" width="360" height="60" rx="8" fill="#e6f3ea" stroke="#3c8a5a" stroke-width="2"/><text x="200" y="146" font-size="14" fill="#1f3b52" text-anchor="middle" font-weight="bold" style="font-family:'Courier New',monospace">for e in entities:</text><text x="200" y="163.5" font-size="14" fill="#1f3b52" text-anchor="middle" font-weight="bold" style="font-family:'Courier New',monospace">    e.update(dt)</text><rect x="400" y="120" width="340" height="60" rx="8" fill="#fbece3" stroke="#c0693f" stroke-width="2"/><text x="570" y="146" font-size="14" fill="#1f3b52" text-anchor="middle" font-weight="bold" style="font-family:'Courier New',monospace">for e in entities:</text><text x="570" y="163.5" font-size="14" fill="#1f3b52" text-anchor="middle" font-weight="bold" style="font-family:'Courier New',monospace">    e.draw(screen)</text><line x1="200" y1="80" x2="200" y2="107.9" stroke="#3c8a5a" stroke-width="2.4" stroke-linecap="round"/><polygon points="200,116 195.5,107 204.5,107" fill="#3c8a5a"/><line x1="560" y1="80" x2="560" y2="107.9" stroke="#c0693f" stroke-width="2.4" stroke-linecap="round"/><polygon points="560,116 555.5,107 564.5,107" fill="#c0693f"/><text x="380" y="212" font-size="14" fill="#1f3b52" text-anchor="middle" font-weight="bold">Same two loops for every kind of entity. Adding a new kind means adding a class, not changing the loop.</text></svg>
+            <div class="diagram-caption">One list, two loops. The loop never asks what an entity is. Each object knows how to update and draw itself.</div>
+        </div>
+<div class="code-block" data-lang="python">
+<div class="code-block-header">
+<span class="code-block-filename">entities.py</span>
+<span class="code-block-lang">Python</span>
+</div>
+<span class="code-lesson-bl">import random
+import pygame
+
+
+class Entity:
+    def __init__(self, x, y):
+        self.x = float(x)
+        self.y = float(y)
+        self.alive = True
+
+    def update(self, dt):
+        pass
+
+    def draw(self, screen):
+        pass
+
+
+class Player(Entity):
+    SPEED = 260.0
+
+    def update(self, dt):
+        keys = pygame.key.get_pressed()
+        self.x += (keys[pygame.K_RIGHT] - keys[pygame.K_LEFT]) * self.SPEED * dt
+        self.x = max(20, min(620, self.x))
+
+    def draw(self, screen):
+        pygame.draw.polygon(screen, (240, 180, 60), [(self.x, self.y - 18), (self.x - 16, self.y + 14), (self.x + 16, self.y + 14)])
+
+
+class Bullet(Entity):
+    def update(self, dt):
+        self.y -= 420 * dt
+        if self.y &lt; -10:
+            self.alive = False
+
+    def draw(self, screen):
+        pygame.draw.circle(screen, (255, 255, 255), (int(self.x), int(self.y)), 4)
+
+
+class Enemy(Entity):
+    def update(self, dt):
+        self.y += 90 * dt
+        if self.y &gt; 380:
+            self.alive = False
+
+    def draw(self, screen):
+        pygame.draw.rect(screen, (220, 90, 80), (int(self.x) - 14, int(self.y) - 14, 28, 28))
+
+
+pygame.init()
+screen = pygame.display.set_mode((640, 360))
+clock = pygame.time.Clock()
+
+player = Player(320, 320)
+entities = [player]
+cooldown = 0.0
+spawn_timer = 0.0
+dt = 0.0
+
+running = True
+while running:
+    for event in pygame.event.get():
+        if event.type == pygame.QUIT:
+            running = False
+
+    cooldown -= dt
+    if pygame.key.get_pressed()[pygame.K_SPACE] and cooldown &lt;= 0:
+        entities.append(Bullet(player.x, player.y - 20))
+        cooldown = 0.2
+
+    spawn_timer -= dt
+    if spawn_timer &lt;= 0:
+        entities.append(Enemy(random.randint(30, 610), -10))
+        spawn_timer = 0.8
+
+    for e in entities:
+        e.update(dt)
+
+    entities = [e for e in entities if e.alive]
+
+    screen.fill((30, 40, 60))
+    for e in entities:
+        e.draw(screen)
+    pygame.display.flip()
+    dt = clock.tick(60) / 1000
+
+pygame.quit()
+</span>
+</div>
+
+<h3>Part 5. Creating and Destroying Safely</h3>
+<p>Creating an entity is easy: make the object and append it to the list. Destroying is where the trouble starts. You might be tempted to remove an entity the instant it dies, from inside the loop that is visiting the list.</p>
+        <div class="diagram">
+<svg viewBox="0 0 760 278" style="max-width:1140px;min-width:608px" xmlns="http://www.w3.org/2000/svg"><text x="20" y="22" font-size="14" fill="#b3261e" text-anchor="start" font-weight="bold">for e in entities:   (removing as we go)</text><text x="20" y="70" font-size="13" fill="#5b6b78" text-anchor="start" font-weight="bold">about to visit A</text><rect x="250" y="44" width="60" height="40" rx="6" fill="#fff3c4" stroke="#b8860b" stroke-width="3"/><text x="280" y="69.4" font-size="16" fill="#1f3b52" text-anchor="middle" font-weight="bold">A</text><rect x="320" y="44" width="60" height="40" rx="6" fill="#eaf1f7" stroke="#2e5a80" stroke-width="2"/><text x="350" y="69.4" font-size="16" fill="#1f3b52" text-anchor="middle" font-weight="bold">B</text><rect x="390" y="44" width="60" height="40" rx="6" fill="#eaf1f7" stroke="#2e5a80" stroke-width="2"/><text x="420" y="69.4" font-size="16" fill="#1f3b52" text-anchor="middle" font-weight="bold">C</text><rect x="460" y="44" width="60" height="40" rx="6" fill="#eaf1f7" stroke="#2e5a80" stroke-width="2"/><text x="490" y="69.4" font-size="16" fill="#1f3b52" text-anchor="middle" font-weight="bold">D</text><text x="20" y="130" font-size="13" fill="#5b6b78" text-anchor="start" font-weight="bold">A done, about to visit B</text><rect x="250" y="104" width="60" height="40" rx="6" fill="#eaf1f7" stroke="#2e5a80" stroke-width="2"/><text x="280" y="129.4" font-size="16" fill="#1f3b52" text-anchor="middle" font-weight="bold">A</text><rect x="320" y="104" width="60" height="40" rx="6" fill="#fff3c4" stroke="#b8860b" stroke-width="3"/><text x="350" y="129.4" font-size="16" fill="#1f3b52" text-anchor="middle" font-weight="bold">B</text><rect x="390" y="104" width="60" height="40" rx="6" fill="#eaf1f7" stroke="#2e5a80" stroke-width="2"/><text x="420" y="129.4" font-size="16" fill="#1f3b52" text-anchor="middle" font-weight="bold">C</text><rect x="460" y="104" width="60" height="40" rx="6" fill="#eaf1f7" stroke="#2e5a80" stroke-width="2"/><text x="490" y="129.4" font-size="16" fill="#1f3b52" text-anchor="middle" font-weight="bold">D</text><text x="20" y="190" font-size="13" fill="#5b6b78" text-anchor="start" font-weight="bold">B dies and is removed</text><rect x="250" y="164" width="60" height="40" rx="6" fill="#eaf1f7" stroke="#2e5a80" stroke-width="2"/><text x="280" y="189.4" font-size="16" fill="#1f3b52" text-anchor="middle" font-weight="bold">A</text><rect x="320" y="164" width="60" height="40" rx="6" fill="#eaf1f7" stroke="#2e5a80" stroke-width="2"/><text x="350" y="189.4" font-size="16" fill="#1f3b52" text-anchor="middle" font-weight="bold">C</text><rect x="390" y="164" width="60" height="40" rx="6" fill="#fff3c4" stroke="#b8860b" stroke-width="3"/><text x="420" y="189.4" font-size="16" fill="#1f3b52" text-anchor="middle" font-weight="bold">D</text><text x="470" y="188" font-size="1" fill="#1f3b52" text-anchor="middle"></text><text x="250" y="240" font-size="13" fill="#b3261e" text-anchor="start" font-weight="bold">C never got its update, and the bug only shows up some of the time.</text><text x="250" y="262" font-size="12.5" fill="#5b6b78" text-anchor="start">The yellow box is the entity the loop will visit next.</text></svg>
+            <div class="diagram-caption">Deleting from a list while looping over it shifts everything left and the loop's counter does not know. An entity gets skipped, and the bug appears only sometimes.</div>
+        </div>
+<p>The cure is a rule you can remember: <strong>mark, then sweep.</strong> During the frame, dying entities only set <code class="code-lesson-il">alive = False</code>. After all updates are done, one line rebuilds the list from the survivors.</p>
+<div class="code-block" data-lang="python">
+<div class="code-block-header">
+<span class="code-block-filename">mark_sweep.py</span>
+<span class="code-block-lang">Python</span>
+</div>
+<span class="code-lesson-bl">for e in entities:
+    e.update(dt)
+
+entities = [e for e in entities if e.alive]
+</span>
+</div>
+        <div class="diagram">
+<svg viewBox="0 0 760 222" style="max-width:1140px;min-width:608px" xmlns="http://www.w3.org/2000/svg"><text x="20" y="24" font-size="14" fill="#1f3b52" text-anchor="start" font-weight="bold">frame N</text><rect x="100" y="40" width="64" height="40" rx="6" fill="#eaf1f7" stroke="#2e5a80" stroke-width="2"/><text x="132" y="65.4" font-size="16" fill="#1f3b52" text-anchor="middle" font-weight="bold">A</text><text x="132" y="98" font-size="11.5" fill="#3c8a5a" text-anchor="middle">alive</text><rect x="180" y="40" width="64" height="40" rx="6" fill="#fbe9e7" stroke="#b3261e" stroke-width="2"/><text x="212" y="65.4" font-size="16" fill="#1f3b52" text-anchor="middle" font-weight="bold">B</text><text x="212" y="98" font-size="11.5" fill="#b3261e" text-anchor="middle">alive = False</text><rect x="260" y="40" width="64" height="40" rx="6" fill="#eaf1f7" stroke="#2e5a80" stroke-width="2"/><text x="292" y="65.4" font-size="16" fill="#1f3b52" text-anchor="middle" font-weight="bold">C</text><text x="292" y="98" font-size="11.5" fill="#3c8a5a" text-anchor="middle">alive</text><rect x="340" y="40" width="64" height="40" rx="6" fill="#fbe9e7" stroke="#b3261e" stroke-width="2"/><text x="372" y="65.4" font-size="16" fill="#1f3b52" text-anchor="middle" font-weight="bold">D</text><text x="372" y="98" font-size="11.5" fill="#b3261e" text-anchor="middle">alive = False</text><text x="430" y="64" font-size="13" fill="#5b6b78" text-anchor="start" font-weight="bold">update marks the dead</text><line x1="220" y1="118" x2="220" y2="139.9" stroke="#1f3b52" stroke-width="2.4" stroke-linecap="round"/><polygon points="220,148 215.5,139 224.5,139" fill="#1f3b52"/><text x="240" y="138" font-size="13" fill="#1f3b52" text-anchor="start" font-weight="bold">sweep: keep only the alive ones</text><text x="20" y="186" font-size="14" fill="#1f3b52" text-anchor="start" font-weight="bold">frame N+1</text><rect x="100" y="160" width="64" height="40" rx="6" fill="#eaf1f7" stroke="#2e5a80" stroke-width="2"/><text x="132" y="185.4" font-size="16" fill="#1f3b52" text-anchor="middle" font-weight="bold">A</text><rect x="180" y="160" width="64" height="40" rx="6" fill="#eaf1f7" stroke="#2e5a80" stroke-width="2"/><text x="212" y="185.4" font-size="16" fill="#1f3b52" text-anchor="middle" font-weight="bold">C</text><text x="280" y="186" font-size="13" fill="#3c8a5a" text-anchor="start" font-weight="bold">B and D are gone, and nothing was skipped</text></svg>
+            <div class="diagram-caption">Mark during the frame, sweep at the end. Every entity gets exactly one update before any are removed.</div>
+        </div>
+<p>The mirror-image problem is <strong>adding</strong> entities in the middle of a loop. If an enemy's <code class="code-lesson-il">update</code> appends a new bullet to the same list being visited, the list grows under the loop's feet. In the program above we avoided this because spawning happens in the main loop <strong>before</strong> the update loop. For spawns inside <code class="code-lesson-il">update</code>, collect them in a separate list and merge after the sweep.</p>
+
+<h3>Part 6. Lifetimes</h3>
+<p>Entities die for different reasons: they leave the screen, they run out of time, they are hit, or the level ends. A timer is the simplest source of death and is perfect for effects like sparks, popups and temporary power-ups.</p>
+        <div class="diagram">
+<svg viewBox="0 0 760 228" style="max-width:1140px;min-width:608px" xmlns="http://www.w3.org/2000/svg"><line x1="40" y1="90" x2="720" y2="90" stroke="#1f3b52" stroke-width="2.4" stroke-linecap="round"/><circle cx="40" cy="90" r="8" fill="#fff" stroke="#2e5a80" stroke-width="3"/><text x="40" y="124" font-size="13" fill="#2e5a80" text-anchor="middle" font-weight="bold">created</text><text x="40" y="141" font-size="13" fill="#2e5a80" text-anchor="middle" font-weight="bold">age = 0</text><circle cx="315" cy="90" r="8" fill="#fff" stroke="#5b6b78" stroke-width="3"/><text x="315" y="124" font-size="13" fill="#5b6b78" text-anchor="middle" font-weight="bold">age = 0.5</text><circle cx="590" cy="90" r="8" fill="#fff" stroke="#5b6b78" stroke-width="3"/><text x="590" y="124" font-size="13" fill="#5b6b78" text-anchor="middle" font-weight="bold">age = 1.0</text><circle cx="700" cy="90" r="8" fill="#fff" stroke="#b3261e" stroke-width="3"/><text x="700" y="124" font-size="13" fill="#b3261e" text-anchor="middle" font-weight="bold">age &gt;= LIFE</text><text x="700" y="141" font-size="13" fill="#b3261e" text-anchor="middle" font-weight="bold">alive = False</text><rect x="40" y="50" width="660" height="20" fill="#cfe3f2" rx="4"/><rect x="40" y="50" width="66" height="20" fill="none" stroke="#8fb8d9" stroke-width="1"/><rect x="106" y="50" width="66" height="20" fill="none" stroke="#8fb8d9" stroke-width="1"/><rect x="172" y="50" width="66" height="20" fill="none" stroke="#8fb8d9" stroke-width="1"/><rect x="238" y="50" width="66" height="20" fill="none" stroke="#8fb8d9" stroke-width="1"/><rect x="304" y="50" width="66" height="20" fill="none" stroke="#8fb8d9" stroke-width="1"/><rect x="370" y="50" width="66" height="20" fill="none" stroke="#8fb8d9" stroke-width="1"/><rect x="436" y="50" width="66" height="20" fill="none" stroke="#8fb8d9" stroke-width="1"/><rect x="502" y="50" width="66" height="20" fill="none" stroke="#8fb8d9" stroke-width="1"/><rect x="568" y="50" width="66" height="20" fill="none" stroke="#8fb8d9" stroke-width="1"/><rect x="634" y="50" width="66" height="20" fill="none" stroke="#8fb8d9" stroke-width="1"/><text x="370" y="42" font-size="14" fill="#1f3b52" text-anchor="middle" font-weight="bold">a spark that lives for 1.2 seconds</text><rect x="90" y="170" width="580" height="40" rx="8" fill="#fff4d6" stroke="#b8860b" stroke-width="2"/><text x="380" y="194.4" font-size="13" fill="#1f3b52" text-anchor="middle" font-weight="bold" style="font-family:'Courier New',monospace">self.age += dt; if self.age &gt;= LIFE: self.alive = False</text></svg>
+            <div class="diagram-caption">A timer-driven lifetime. Age grows by dt each frame, so the spark lasts the same real time at any frame rate.</div>
+        </div>
+<div class="code-block" data-lang="python">
+<div class="code-block-header">
+<span class="code-block-filename">spark.py</span>
+<span class="code-block-lang">Python</span>
+</div>
+<span class="code-lesson-bl">class Spark(Entity):
+    LIFE = 1.2
+
+    def __init__(self, x, y):
+        super().__init__(x, y)
+        self.age = 0.0
+
+    def update(self, dt):
+        self.age += dt
+        self.y -= 40 * dt
+        if self.age &gt;= self.LIFE:
+            self.alive = False
+</span>
+</div>
+
+<h3>Part 7. Sharing Behavior with Inheritance</h3>
+<p>Notice in the full program that <code class="code-lesson-il">Player</code>, <code class="code-lesson-il">Bullet</code> and <code class="code-lesson-il">Enemy</code> all inherit from <code class="code-lesson-il">Entity</code>. The base class provides the shared parts, a position and an <code class="code-lesson-il">alive</code> flag, plus empty <code class="code-lesson-il">update</code> and <code class="code-lesson-il">draw</code> methods that subclasses override. Because every entity answers to the same two method names, the main loop can treat them all alike. This ability to treat different kinds of objects uniformly is <strong>polymorphism</strong>.</p>
+        <div class="diagram">
+<svg viewBox="0 0 760 280" style="max-width:1140px;min-width:608px" xmlns="http://www.w3.org/2000/svg"><rect x="260" y="14" width="240" height="100" rx="8" fill="#fff" stroke="#2e5a80" stroke-width="2.5"/><rect x="260" y="14" width="240" height="30" rx="6" fill="#2e5a80" stroke="#2e5a80" stroke-width="2"/><text x="380" y="34.1" font-size="15" fill="#fff" text-anchor="middle" font-weight="bold">Entity</text><text x="274" y="64" font-size="13" fill="#1f3b52" text-anchor="start" style="font-family:'Courier New',monospace">x, y, alive</text><text x="274" y="86" font-size="13" fill="#1f3b52" text-anchor="start" style="font-family:'Courier New',monospace">update(dt)</text><text x="274" y="104" font-size="13" fill="#1f3b52" text-anchor="start" style="font-family:'Courier New',monospace">draw(screen)</text><rect x="40" y="170" width="200" height="70" rx="8" fill="#fff4d6" stroke="#b8860b" stroke-width="2.5"/><text x="140" y="194" font-size="16" fill="#1f3b52" text-anchor="middle" font-weight="bold">Player</text><text x="140" y="220" font-size="13" fill="#1f3b52" text-anchor="middle">update: read keys</text><rect x="280" y="170" width="200" height="70" rx="8" fill="#eaf1f7" stroke="#2e5a80" stroke-width="2.5"/><text x="380" y="194" font-size="16" fill="#1f3b52" text-anchor="middle" font-weight="bold">Bullet</text><text x="380" y="220" font-size="13" fill="#1f3b52" text-anchor="middle">update: fly up</text><rect x="520" y="170" width="200" height="70" rx="8" fill="#fbece3" stroke="#c0693f" stroke-width="2.5"/><text x="620" y="194" font-size="16" fill="#1f3b52" text-anchor="middle" font-weight="bold">Enemy</text><text x="620" y="220" font-size="13" fill="#1f3b52" text-anchor="middle">update: fall down</text><line x1="380" y1="114" x2="380" y2="142" stroke="#5b6b78" stroke-width="2" stroke-linecap="round"/><line x1="140" y1="142" x2="620" y2="142" stroke="#5b6b78" stroke-width="2" stroke-linecap="round"/><line x1="140" y1="142" x2="140" y2="168" stroke="#5b6b78" stroke-width="2" stroke-linecap="round"/><line x1="380" y1="142" x2="380" y2="168" stroke="#5b6b78" stroke-width="2" stroke-linecap="round"/><line x1="620" y1="142" x2="620" y2="168" stroke="#5b6b78" stroke-width="2" stroke-linecap="round"/><polygon points="380,114 372,128 388,128" fill="#fff" stroke="#5b6b78" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><text x="380" y="264" font-size="13" fill="#5b6b78" text-anchor="middle" font-weight="bold">an arrow with a hollow head reads "is a kind of"</text></svg>
+            <div class="diagram-caption">A class diagram. The three subclasses override <code class="code-lesson-il">update</code> with their own behavior and inherit everything else from <code class="code-lesson-il">Entity</code>.</div>
+        </div>
+
+<h3>Part 8. The Same Four Stages in Engines</h3>
+<p>What you wrote by hand, engines provide as named hooks. The stages are the same, only the names change.</p>
+<table><tr><th>Stage</th><th>PyGame (by hand)</th><th>Godot</th><th>Unity</th></tr><tr><td>Create</td><td><code class="code-lesson-il">__init__</code>, then <code class="code-lesson-il">entities.append(...)</code></td><td><code class="code-lesson-il">_ready()</code> after the node enters the scene; <code class="code-lesson-il">instantiate()</code> to spawn</td><td><code class="code-lesson-il">Awake()</code> and <code class="code-lesson-il">Start()</code>; <code class="code-lesson-il">Instantiate()</code> to spawn</td></tr><tr><td>Update</td><td><code class="code-lesson-il">e.update(dt)</code> in your loop</td><td><code class="code-lesson-il">_process(delta)</code></td><td><code class="code-lesson-il">Update()</code></td></tr><tr><td>Draw</td><td><code class="code-lesson-il">e.draw(screen)</code> in your loop</td><td>automatic (or <code class="code-lesson-il">_draw()</code> for custom drawing)</td><td>automatic by components</td></tr><tr><td>Destroy</td><td><code class="code-lesson-il">alive = False</code>, then sweep</td><td><code class="code-lesson-il">queue_free()</code></td><td><code class="code-lesson-il">Destroy(gameObject)</code></td></tr></table>
+<p>Look at the Godot and Unity names for destruction: <code class="code-lesson-il">queue_free()</code> and <code class="code-lesson-il">Destroy()</code> do not remove the object instantly. They schedule removal for the end of the frame, which is exactly the mark-then-sweep rule you just learned. Engines learned the same lesson the hard way.</p>
+<div class="note try"><strong>Check yourself</strong><p>1. Name the four lifecycle stages in order.</p><p>2. Why is removing items from a list inside a <code class="code-lesson-il">for</code> loop over that same list dangerous?</p><p>3. A power-up should vanish after 5 seconds. What two things does the entity need?</p></div>
+<details><summary>Show suggested answers</summary><p>1. Create, update, draw, destroy.</p><p>2. Removal shifts the remaining items so the loop's position skips one. Mark with <code class="code-lesson-il">alive = False</code> and rebuild the list afterward.</p><p>3. An <code class="code-lesson-il">age</code> or time-left field that grows or shrinks by <code class="code-lesson-il">dt</code> every update, and a check that sets <code class="code-lesson-il">alive = False</code> when the time is up.</p></details>
+
+<h3>Key Ideas</h3>
+<ul><li>An entity bundles <strong>state</strong> and <strong>behavior</strong>; a class is the blueprint.</li><li>Every entity goes through <strong>create, update, draw, destroy</strong>.</li><li>Keep entities in a list and run one <code class="code-lesson-il">update</code> loop and one <code class="code-lesson-il">draw</code> loop over it.</li><li><strong>Mark, then sweep</strong>: set <code class="code-lesson-il">alive = False</code> during the frame and rebuild the list afterward.</li><li>Use <code class="code-lesson-il">dt</code>-driven timers for lifetimes.</li><li>A shared base class lets the loop treat all entities alike (polymorphism).</li></ul>
+    </body>
+</html>
