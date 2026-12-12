@@ -8,9 +8,12 @@ const HOME = 'YOUR_NORMAL_WIFI';
 const BROKER = '10.42.0.1';
 
 const h = a => ['h', a];
-const c = a => ['c', a];
+const c = (a, d = 'p') => ['c', a, d];
+const m = a => ['c', a, 'm'];
+const l = a => ['c', a, 'l'];
+const pl = a => ['c', a, 'pl'];
 const n = a => ['n', a];
-const t = (a, b) => ['t', a, b];
+const t = (a, b, d) => ['t', a, b, d];
 
 const WIFI = `import network, time
 
@@ -201,17 +204,17 @@ const CARDS = [
         ]],
         ['sender.py', [
             n('Save with nano sender.py on the Pi. It runs on Pico #1 (a0) and alternates ON and OFF on lab/hello every 2 seconds.'),
-            c(SENDER)
+            m(SENDER)
         ]],
         ['receiver.py', [
             n('Save with nano receiver.py on the Pi. It runs on Pico #2 (a1) and sets its onboard LED from each message on lab/hello.'),
-            c(RECEIVER)
+            m(RECEIVER)
         ]],
         ['Run', [
             h('Start the receiver in the background, then the sender'),
             c('mpremote a1 run receiver.py &\nmpremote a0 run sender.py'),
             h('Optional: watch the messages in another terminal'),
-            c(`mosquitto_sub -h ${BROKER} -t "lab/hello" -v`),
+            pl(`mosquitto_sub -h ${BROKER} -t "lab/hello" -v`),
             n('Pico #2 blinks every 2 seconds over Wi-Fi. Press Ctrl+C to stop.')
         ]]
     ]],
@@ -290,14 +293,108 @@ const CARDS = [
             h('Turn on SSH'),
             c('sudo raspi-config nonint do_ssh 0'),
             h('Log in from another computer on the hotspot'),
-            c(`ssh <user>@${BROKER}`),
+            l(`ssh <user>@${BROKER}`),
             h('Copy a file to the Pi'),
-            c(`scp node.py <user>@${BROKER}:~`)
+            l(`scp node.py <user>@${BROKER}:~`),
+            n('For key only login, shortcuts and more file copy tools, see the SSH card.')
         ]],
         ['Web Server', [
             h('Serve the current folder'),
             c('python3 -m http.server 8000'),
             n(`Browse to http://${BROKER}:8000 from any device on the hotspot. Press Ctrl+C to stop.`)
+        ]]
+    ]],
+    ['SSH', [
+        ['Key Setup', [
+            n('Goal: only your laptop can log in to the Pi, using a key instead of a password. The private key is made on the laptop and never leaves it. The Pi only ever receives the public half.'),
+            h('1. Make sure SSH is on (passwords still work for now)'),
+            c('sudo raspi-config nonint do_ssh 0'),
+            h('2. Create a key that exists only on this laptop'),
+            l('ssh-keygen -t ed25519 -f ~/.ssh/id_ed25519_pi -C "pi-lab laptop"'),
+            n('Choose a passphrase when asked. id_ed25519_pi is the private key, so never copy it anywhere. id_ed25519_pi.pub is the public key that goes on the Pi.'),
+            h('3. Install the public key on the Pi (asks for the Pi password one last time)'),
+            l(`ssh-copy-id -i ~/.ssh/id_ed25519_pi.pub <user>@${BROKER}`),
+            h('4. Test the key login'),
+            l(`ssh -i ~/.ssh/id_ed25519_pi <user>@${BROKER}`),
+            n('You should reach the Pi without a password prompt. A passphrase prompt for the key itself is normal.'),
+            n('Shortcut for a fresh SD card: in Raspberry Pi Imager, under Edit Settings, Services, choose Allow public-key authentication only and paste the contents of id_ed25519_pi.pub. The Pi is then key-only from its first boot.')
+        ]],
+        ['Lock Down', [
+            n('Do this only after the key login in Key Setup works, and keep that SSH session open until the final test passes.'),
+            h('1. Turn off password logins'),
+            c('printf "PasswordAuthentication no\\nKbdInteractiveAuthentication no\\nPubkeyAuthentication yes\\nPermitRootLogin no\\n" | sudo tee /etc/ssh/sshd_config.d/01-key-only.conf'),
+            h('2. Check the syntax, then reload'),
+            c('sudo sshd -t && sudo systemctl reload ssh'),
+            h('3. Confirm what the server is really using'),
+            c('sudo sshd -T | grep -Ei "passwordauthentication|pubkeyauthentication|permitrootlogin"'),
+            h('4. Prove passwords are refused (open a second terminal)'),
+            l(`ssh -o PubkeyAuthentication=no <user>@${BROKER}`),
+            n('Expected result: Permission denied (publickey). Other people on the hotspot can still reach port 22, but without your private key they cannot log in.'),
+            h('Optional: allow only your account'),
+            c('echo "AllowUsers <user>" | sudo tee /etc/ssh/sshd_config.d/02-allow-user.conf\nsudo sshd -t && sudo systemctl reload ssh'),
+            n('If the laptop is lost or reinstalled, the key is gone. Add a backup key first (see Keys and Fixes), or re-flash the SD card with your public key in Imager.')
+        ]],
+        ['Log In', [
+            h('Log in'),
+            l(`ssh <user>@${BROKER}`),
+            h('Log in with a specific key'),
+            l(`ssh -i ~/.ssh/id_ed25519_pi <user>@${BROKER}`),
+            h('Save a shortcut in ~/.ssh/config on the laptop'),
+            l(`Host pi\n    HostName ${BROKER}\n    User <user>\n    IdentityFile ~/.ssh/id_ed25519_pi\n    IdentitiesOnly yes`),
+            h('Then everything gets shorter'),
+            l('ssh pi\nssh pi hostname -I\nssh pi "sudo systemctl is-active mosquitto"'),
+            h('Watch all MQTT traffic from the laptop'),
+            l('ssh pi mosquitto_sub -h localhost -t "#" -v'),
+            h('Open the Pi web server on the laptop through a tunnel'),
+            l('ssh -L 8000:localhost:8000 pi'),
+            n('With the tunnel open and python3 -m http.server 8000 running on the Pi, browse to http://localhost:8000 on the laptop. Type exit or press Ctrl+D to leave the Pi.')
+        ]],
+        ['scp', [
+            t(['Command', 'Action'], [
+                ['scp node.py pi:~', 'Laptop to the Pi home folder'],
+                ['scp a.py b.py pi:~/lab/', 'Several files at once'],
+                ['scp -r project/ pi:~', 'A whole folder'],
+                ['scp pi:~/log.txt .', 'Pi to the laptop, into the current folder'],
+                [`scp -i ~/.ssh/id_ed25519_pi node.py <user>@${BROKER}:~`, 'Without the config shortcut'],
+                ['scp -P 2222 node.py pi:~', 'A different port (capital P for scp, lowercase p for ssh)']
+            ], 'l'),
+            n('The pi: shortcut comes from the Host pi entry in the config file. Key login means scp never asks for a password.')
+        ]],
+        ['sftp and rsync', [
+            h('Interactive file browser'),
+            l('sftp pi'),
+            t(['Inside sftp', 'Action'], [
+                ['ls, cd, pwd', 'Look around on the Pi'],
+                ['lls, lcd, lpwd', 'Look around on the laptop (l for local)'],
+                ['put node.py', 'Upload a file'],
+                ['get log.txt', 'Download a file'],
+                ['mkdir lab', 'Make a folder on the Pi'],
+                ['exit', 'Leave sftp']
+            ], 'l'),
+            h('Sync a folder, copying only what changed'),
+            l('rsync -avz --progress ~/pico_code/ pi:~/pico_code/'),
+            h('Preview what rsync would do'),
+            l('rsync -avzn ~/pico_code/ pi:~/pico_code/'),
+            n('A trailing slash on the source means copy the contents of the folder. rsync must be on both computers, so install it on the Pi if the command is missing.'),
+            c('sudo apt install -y rsync')
+        ]],
+        ['Keys and Fixes', [
+            h('Type the key passphrase once per session'),
+            l('eval "$(ssh-agent -s)"\nssh-add ~/.ssh/id_ed25519_pi'),
+            h('Show a key fingerprint'),
+            l('ssh-keygen -lf ~/.ssh/id_ed25519_pi.pub'),
+            h('Add a backup key or a second laptop (works while the first key still logs in)'),
+            l('ssh-copy-id -i ~/.ssh/id_backup.pub pi'),
+            h('See which keys the Pi trusts, and remove one by deleting its line'),
+            c('cat ~/.ssh/authorized_keys\nnano ~/.ssh/authorized_keys'),
+            h('REMOTE HOST IDENTIFICATION HAS CHANGED (after re-flashing the SD card)'),
+            l(`ssh-keygen -R ${BROKER}`),
+            h('Permission denied (publickey): fix the folder permissions on the Pi'),
+            c('chmod 700 ~/.ssh\nchmod 600 ~/.ssh/authorized_keys'),
+            h('Show the login attempt in detail'),
+            l('ssh -v pi'),
+            h('Read the server log on the Pi'),
+            c('sudo journalctl -u ssh -n 20')
         ]]
     ]],
     ['Mosquitto', [
@@ -314,7 +411,7 @@ const CARDS = [
                 ['sudo systemctl restart mosquitto', 'Reload after config changes'],
                 ['sudo journalctl -u mosquitto -n 20 -f', 'Follow live connection and error logs'],
                 ['ss -tulpn | grep 1883', 'Check the broker is listening on 1883']
-            ])
+            ], 'p')
         ]],
         ['Subscribe', [
             t(['Command', 'Purpose'], [
@@ -322,7 +419,7 @@ const CARDS = [
                 [`mosquitto_sub -h ${BROKER} -t "team1/+" -v`, 'One level wildcard (team1/sensor, team1/led)'],
                 [`mosquitto_sub -h ${BROKER} -t "class/estop"`, 'One specific topic'],
                 [`mosquitto_sub -h ${BROKER} -t "#" -C 5`, 'Exit after 5 messages']
-            ]),
+            ], 'pl'),
             n('Use localhost instead of the IP when running on the Pi itself.')
         ]],
         ['Publish', [
@@ -331,7 +428,7 @@ const CARDS = [
                 [`mosquitto_pub -h ${BROKER} -t "pico/led" -m "OFF"`, 'Turn the actuator off'],
                 [`mosquitto_pub -h ${BROKER} -t "class/estop" -m "STOP" -r`, 'Retained message, new subscribers get it at once'],
                 [`mosquitto_pub -h ${BROKER} -t "class/estop" -n -r`, 'Clear a retained topic']
-            ])
+            ], 'pl')
         ]]
     ]],
     ['mpremote', [
@@ -349,7 +446,7 @@ const CARDS = [
                 ['mpremote a1 ...', '2nd Pico (/dev/ttyACM1)'],
                 ['mpremote connect /dev/ttyACM2 ...', 'A specific port'],
                 ['mpremote connect id:<serial> ...', 'A specific board by hardware ID']
-            ])
+            ], 'p')
         ]],
         ['Run and Flash', [
             t(['Command', 'Action'], [
@@ -357,7 +454,7 @@ const CARDS = [
                 ['mpremote a0 cp node.py :main.py + reset', 'Save as main.py and reboot, runs on every power up'],
                 ['mpremote a1 run receiver.py &', 'Run on a second Pico in the background'],
                 ['mpremote a0 soft-reset', 'Restart the MicroPython runtime']
-            ])
+            ], 'p')
         ]],
         ['Files and Packages', [
             t(['Command', 'Action'], [
@@ -365,7 +462,7 @@ const CARDS = [
                 ['mpremote a0 cat :main.py', 'Print main.py from the Pico'],
                 ['mpremote a0 rm :main.py', 'Delete main.py, stops auto run'],
                 ['mpremote a0 mip install umqtt.simple', 'Install the MQTT library']
-            ]),
+            ], 'p'),
             n('Installing packages needs internet. The lab hotspot has none, so install while on normal Wi-Fi.')
         ]],
         ['REPL', [
@@ -381,54 +478,54 @@ const CARDS = [
     ['Pico Snippets', [
         ['Wi-Fi', [
             ['d', DG.wifi],
-            c(WIFI)
+            m(WIFI)
         ]],
         ['Blink', [
             ['d', DG.blink],
             h('Blink the onboard LED'),
-            c('import machine, time\n\nled = machine.Pin("LED", machine.Pin.OUT)\n\nwhile True:\n    led.toggle()\n    time.sleep(0.5)')
+            m('import machine, time\n\nled = machine.Pin("LED", machine.Pin.OUT)\n\nwhile True:\n    led.toggle()\n    time.sleep(0.5)')
         ]],
         ['LED Circuit', [
             ['d', DIAGRAM],
             n('Parts: 1 red LED, 1 resistor (220 to 330 ohm), 2 jumper wires. The long leg (anode) faces the resistor and the short leg (cathode) goes to GND.'),
-            c('import machine, time\n\nled = machine.Pin(15, machine.Pin.OUT)\n\nwhile True:\n    led.value(1)\n    time.sleep(0.5)\n    led.value(0)\n    time.sleep(0.5)')
+            m('import machine, time\n\nled = machine.Pin(15, machine.Pin.OUT)\n\nwhile True:\n    led.value(1)\n    time.sleep(0.5)\n    led.value(0)\n    time.sleep(0.5)')
         ]],
         ['Button', [
             ['d', DG.button],
             n('Wire the button between GP14 and any GND pin. The internal pull up makes a press read 0.'),
-            c('import machine\n\nbtn = machine.Pin(14, machine.Pin.IN, machine.Pin.PULL_UP)\nled = machine.Pin(15, machine.Pin.OUT)\n\nwhile True:\n    led.value(1 if btn.value() == 0 else 0)')
+            m('import machine\n\nbtn = machine.Pin(14, machine.Pin.IN, machine.Pin.PULL_UP)\nled = machine.Pin(15, machine.Pin.OUT)\n\nwhile True:\n    led.value(1 if btn.value() == 0 else 0)')
         ]],
         ['Fade', [
             ['d', DIAGRAM],
             n('PWM dims the LED on GP15. Duty runs from 0 to 65535.'),
-            c('import machine, time\n\npwm = machine.PWM(machine.Pin(15))\npwm.freq(1000)\n\nwhile True:\n    for d in range(0, 65536, 1024):\n        pwm.duty_u16(d)\n        time.sleep(0.02)\n    for d in range(65535, -1, -1024):\n        pwm.duty_u16(d)\n        time.sleep(0.02)')
+            m('import machine, time\n\npwm = machine.PWM(machine.Pin(15))\npwm.freq(1000)\n\nwhile True:\n    for d in range(0, 65536, 1024):\n        pwm.duty_u16(d)\n        time.sleep(0.02)\n    for d in range(65535, -1, -1024):\n        pwm.duty_u16(d)\n        time.sleep(0.02)')
         ]],
         ['Timer', [
             ['d', DG.timer],
             n('Never use time.sleep(5) in a main loop. Check time.ticks_ms() so the Pico can still handle messages.'),
-            c('import time\n\nlast = time.ticks_ms()\ninterval_ms = 2000\n\nwhile True:\n    now = time.ticks_ms()\n    if time.ticks_diff(now, last) >= interval_ms:\n        last = now\n        print("Periodic task ran without blocking")\n    time.sleep(0.05)')
+            m('import time\n\nlast = time.ticks_ms()\ninterval_ms = 2000\n\nwhile True:\n    now = time.ticks_ms()\n    if time.ticks_diff(now, last) >= interval_ms:\n        last = now\n        print("Periodic task ran without blocking")\n    time.sleep(0.05)')
         ]],
         ['Temperature', [
             ['d', DG.temp],
             n('Reads the temperature sensor built into the Pico.'),
-            c('import machine, time\n\nadc = machine.ADC(4)\n\nwhile True:\n    volts = adc.read_u16() * 3.3 / 65535\n    print(round(27 - (volts - 0.706) / 0.001721, 1), "C")\n    time.sleep(1)')
+            m('import machine, time\n\nadc = machine.ADC(4)\n\nwhile True:\n    volts = adc.read_u16() * 3.3 / 65535\n    print(round(27 - (volts - 0.706) / 0.001721, 1), "C")\n    time.sleep(1)')
         ]],
         ['MQTT Publish', [
             ['d', DG.mqtt],
             n('Sensor edge node: connects to the broker and publishes a reading every 2 seconds. Topics and payloads must be bytes, so prefix strings with b or call .encode().'),
-            c(PUBCODE),
+            m(PUBCODE),
             n(RULES)
         ]],
         ['MQTT Subscribe', [
             ['d', DG.mqtt],
             n('Actuator edge node: the callback runs whenever a message arrives, and check_msg() polls for packets without freezing the Pico.'),
-            c(SUBCODE),
+            m(SUBCODE),
             n(RULES)
         ]],
         ['MQTT Two-Way', [
             ['d', DG.mqtt],
             n('Every Pico needs a unique CLIENT_ID. Duplicates make Mosquitto disconnect the boards over and over.'),
-            c(`import network, time, machine
+            m(`import network, time, machine
 from umqtt.simple import MQTTClient
 
 WIFI_SSID, WIFI_PASS, BROKER_IP = "${SSID}", "${PW}", "${BROKER}"
@@ -473,33 +570,36 @@ while True:
         ['Servo', [
             ['d', DG.servo],
             n('Signal wire on GP16, 50Hz PWM. Angle runs from 0 to 180 degrees.'),
-            c('import machine\n\nservo = machine.PWM(machine.Pin(16))\nservo.freq(50)\n\ndef set_angle(angle):\n    servo.duty_u16(int(1638 + (angle / 180) * 6554))\n\nset_angle(90)')
+            m('import machine\n\nservo = machine.PWM(machine.Pin(16))\nservo.freq(50)\n\ndef set_angle(angle):\n    servo.duty_u16(int(1638 + (angle / 180) * 6554))\n\nset_angle(90)')
         ]],
         ['I2C Scan', [
             ['d', DG.i2c],
             n('GP4 is SDA and GP5 is SCL.'),
-            c('import machine\n\ni2c = machine.I2C(0, sda=machine.Pin(4), scl=machine.Pin(5), freq=400000)\nprint("Found:", [hex(d) for d in i2c.scan()])')
+            m('import machine\n\ni2c = machine.I2C(0, sda=machine.Pin(4), scl=machine.Pin(5), freq=400000)\nprint("Found:", [hex(d) for d in i2c.scan()])')
         ]],
         ['LCD Text', [
             ['d', DG.lcd],
             n('A 1602 LCD with an I2C backpack. SDA goes to GP0 and SCL to GP1, and it runs from the 5V VBUS pin. Find the address with the I2C Scan snippet (often 0x27 or 0x3F) and copy DIYables_LCD_I2C.py onto the Pico first.'),
             c('mpremote a0 cp DIYables_LCD_I2C.py :'),
-            c('from machine import I2C, Pin\nfrom DIYables_LCD_I2C import DIYables_LCD_I2C\nimport utime\n\nI2C_ADDR = 0x27\nLCD_ROWS = 2\nLCD_COLS = 16\n\ni2c = I2C(0, sda=Pin(0), scl=Pin(1), freq=400000)\nlcd = DIYables_LCD_I2C(i2c, I2C_ADDR, LCD_ROWS, LCD_COLS)\nlcd.backlight_on()\nlcd.clear()\n\nwhile True:\n    lcd.clear()\n    lcd.set_cursor(0, 0)\n    lcd.print("Hello there")\n    lcd.set_cursor(0, 1)\n    lcd.print("How are you?")\n    utime.sleep(2)\n\n    lcd.clear()\n    lcd.set_cursor(0, 0)\n    lcd.print("Int: ")\n    lcd.print(str(1234))\n    lcd.set_cursor(0, 1)\n    lcd.print("Float: ")\n    lcd.print(str(56.78))\n    utime.sleep(2)'),
+            m('from machine import I2C, Pin\nfrom DIYables_LCD_I2C import DIYables_LCD_I2C\nimport utime\n\nI2C_ADDR = 0x27\nLCD_ROWS = 2\nLCD_COLS = 16\n\ni2c = I2C(0, sda=Pin(0), scl=Pin(1), freq=400000)\nlcd = DIYables_LCD_I2C(i2c, I2C_ADDR, LCD_ROWS, LCD_COLS)\nlcd.backlight_on()\nlcd.clear()\n\nwhile True:\n    lcd.clear()\n    lcd.set_cursor(0, 0)\n    lcd.print("Hello there")\n    lcd.set_cursor(0, 1)\n    lcd.print("How are you?")\n    utime.sleep(2)\n\n    lcd.clear()\n    lcd.set_cursor(0, 0)\n    lcd.print("Int: ")\n    lcd.print(str(1234))\n    lcd.set_cursor(0, 1)\n    lcd.print("Float: ")\n    lcd.print(str(56.78))\n    utime.sleep(2)'),
             n('set_cursor(column, row) picks where the next print starts. Wrap numbers in str() to print them. A battery pack on VBUS and GND also worked, but unplug it before connecting USB.')
         ]],
         ['LCD Scroll', [
             ['d', DG.lcd],
             n('The screen only shows 16 characters per row, so slide a 16 character window along a longer message. A smaller sleep scrolls faster.'),
-            c('from machine import I2C, Pin\nfrom DIYables_LCD_I2C import DIYables_LCD_I2C\nimport utime\n\nCOLS = 16\n\ni2c = I2C(0, sda=Pin(0), scl=Pin(1), freq=400000)\nlcd = DIYables_LCD_I2C(i2c, 0x27, 2, COLS)\nlcd.backlight_on()\nlcd.clear()\nlcd.set_cursor(0, 0)\nlcd.print("Scroll demo")\n\nmsg = "Scrolling text on a tiny screen   "\npadded = " " * COLS + msg\nloop = padded + padded\n\nwhile True:\n    for i in range(len(padded)):\n        lcd.set_cursor(0, 1)\n        lcd.print(loop[i:i + COLS])\n        utime.sleep_ms(300)')
+            m('from machine import I2C, Pin\nfrom DIYables_LCD_I2C import DIYables_LCD_I2C\nimport utime\n\nCOLS = 16\n\ni2c = I2C(0, sda=Pin(0), scl=Pin(1), freq=400000)\nlcd = DIYables_LCD_I2C(i2c, 0x27, 2, COLS)\nlcd.backlight_on()\nlcd.clear()\nlcd.set_cursor(0, 0)\nlcd.print("Scroll demo")\n\nmsg = "Scrolling text on a tiny screen   "\npadded = " " * COLS + msg\nloop = padded + padded\n\nwhile True:\n    for i in range(len(padded)):\n        lcd.set_cursor(0, 1)\n        lcd.print(loop[i:i + COLS])\n        utime.sleep_ms(300)')
         ]]
     ]]
 ];
 
-const block = ([k, a, b]) => {
+const DEV = { l: 'Linux Laptop', p: 'Raspberry Pi', m: 'MicroPython' };
+const tags = d => `<div class="pi-devs">${[...(d || '')].map(k => `<span class="pi-dev pi-dev-${k}">${DEV[k]}</span>`).join('')}</div>`;
+
+const block = ([k, a, b, d]) => {
     if (k === 'h') return `<div class="pi-h">${a}</div>`;
-    if (k === 'c') return `<div class="pi-code"><button type="button" class="pi-copy">copy</button><pre>${esc(a)}</pre></div>`;
+    if (k === 'c') return `<div class="pi-code pi-on-${b[0]}">${tags(b)}<button type="button" class="pi-copy">copy</button><pre>${esc(a)}</pre></div>`;
     if (k === 'n') return `<div class="pi-note">${a}</div>`;
-    if (k === 't') return `<table class="pi-table"><tr>${a.map(x => `<th>${x}</th>`).join('')}</tr>${b.map(r => `<tr><td><code>${esc(r[0])}</code></td><td>${r[1]}</td></tr>`).join('')}</table>`;
+    if (k === 't') return `${d ? `<div class="pi-tablewrap pi-on-${d[0]}">${tags(d)}` : ''}<table class="pi-table"><tr>${a.map(x => `<th>${x}</th>`).join('')}</tr>${b.map(r => `<tr><td><code>${esc(r[0])}</code></td><td>${r[1]}</td></tr>`).join('')}</table>${d ? '</div>' : ''}`;
     return a;
 };
 
@@ -509,14 +609,14 @@ window._registerProject({
     layout: 'responsive',
     cats: ['Tools'],
     thumb: 'pi_iot.svg',
-    desc: 'A quick reference for Raspberry Pi command line setup, a private hotspot, the Mosquitto MQTT broker, mpremote, and MicroPython snippets for Pico WH boards, with a circuit or block diagram for every Pico snippet.',
+    desc: 'A quick reference for Raspberry Pi command line setup, key only SSH, a private hotspot, the Mosquitto MQTT broker, mpremote, and MicroPython snippets for Pico WH boards, with a circuit or block diagram for every Pico snippet.',
     init(container) {
         let ci = 0, si = 0;
 
         container.innerHTML = `
             <div class="pi-root">
                 <div class="pi-side">${CARDS.map(([name], i) => `<button type="button" class="pi-card" data-i="${i}">${name}</button>`).join('')}</div>
-                <div class="pi-main"><div class="pi-subs"></div><div class="pi-view"></div></div>
+                <div class="pi-main"><div class="pi-legend"><span>Where to run it:</span>${tags('lpm')}</div><div class="pi-subs"></div><div class="pi-view"></div></div>
             </div>`;
 
         const subs = container.querySelector('.pi-subs');

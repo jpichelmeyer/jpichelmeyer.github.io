@@ -17,12 +17,12 @@
 .pi-h:first-child { margin-top: 0; }
 .pi-code { position: relative; margin-bottom: 8px; }
 .pi-code pre {
-    margin: 0; padding: 10px 56px 10px 12px; overflow-x: auto;
+    margin: 0; border-top-left-radius: 0; border-left: 4px solid var(--dev-bd, #5a5d60); padding: 10px 56px 10px 12px; overflow-x: auto;
     font-family: var(--mono); font-size: calc(10px * var(--mod-font-size)); line-height: 1.5;
     background: #1d1f21; color: #e6e4dc; border-radius: var(--border-radius2);
 }
 .pi-copy {
-    position: absolute; top: 6px; right: 6px; padding: 2px 8px;
+    position: absolute; top: 28px; right: 6px; padding: 2px 8px;
     font-family: var(--sans); font-size: calc(9px * var(--mod-font-size));
     border: 1px solid #5a5d60; border-radius: 5px; background: #2b2e31; color: #e6e4dc; cursor: pointer;
 }
@@ -46,3 +46,20 @@
     .pi-table tr { padding: 4px 0; border-bottom: 1px solid var(--panel-bd); }
     .pi-table td { border: none; padding: 2px 8px; }
 }
+
+.pi-devs { display: flex; gap: 3px; }
+.pi-dev {
+    display: inline-block; padding: 2px 10px; font-family: var(--sans); font-weight: bold;
+    font-size: calc(9px * var(--mod-font-size)); letter-spacing: 0.03em; color: #2a2a2a;
+    border-radius: 6px 6px 0 0; background: var(--dev-bg);
+}
+.pi-dev-l { --dev-bg: #cfe0f5; }
+.pi-dev-p { --dev-bg: #cdebd2; }
+.pi-dev-m { --dev-bg: #f6cccc; }
+.pi-on-l { --dev-bd: #8fb4e3; }
+.pi-on-p { --dev-bd: #8fcf9b; }
+.pi-on-m { --dev-bd: #e89a9a; }
+.pi-tablewrap { margin-bottom: 8px; }
+.pi-tablewrap .pi-table { margin-bottom: 0; border-top: 3px solid var(--dev-bd); }
+.pi-legend { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; font-size: calc(10px * var(--mod-font-size)); color: var(--ink-soft); }
+.pi-legend .pi-dev { border-radius: 6px; }
