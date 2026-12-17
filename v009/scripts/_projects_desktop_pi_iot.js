@@ -1,6 +1,7 @@
 // v009/site/scripts/_projects_desktop_pi_iot.js
 
 import { esc, qsa } from './__utils.js';
+import { picoSvg, piSvg, uartSvg } from './_projects_desktop_pi_iot_pinouts.js';
 
 const SSID = 'YOUR_HOTSPOT_NAME';
 const PW = 'YOUR_PASSWORD';
@@ -94,54 +95,9 @@ while True:
     client.check_msg()
     time.sleep(0.05)`;
 
-const SENDER = `import network, time
-from umqtt.simple import MQTTClient
-
-wlan = network.WLAN(network.STA_IF)
-wlan.active(True)
-wlan.connect("${SSID}", "${PW}")
-while not wlan.isconnected():
-    time.sleep(0.5)
-
-client = MQTTClient("pico_sender", "${BROKER}")
-client.connect()
-
-state = "ON"
-while True:
-    client.publish(b"lab/hello", state.encode())
-    print("Pico #1 Sent:", state)
-    state = "OFF" if state == "ON" else "ON"
-    time.sleep(2)`;
-
-const RECEIVER = `import network, time, machine
-from umqtt.simple import MQTTClient
-
-led = machine.Pin("LED", machine.Pin.OUT)
-
-wlan = network.WLAN(network.STA_IF)
-wlan.active(True)
-wlan.connect("${SSID}", "${PW}")
-while not wlan.isconnected():
-    time.sleep(0.5)
-
-def on_msg(topic, msg):
-    val = msg.decode().strip()
-    print("Pico #2 Received:", val)
-    led.value(1 if val == "ON" else 0)
-
-client = MQTTClient("pico_receiver", "${BROKER}")
-client.set_callback(on_msg)
-client.connect()
-client.subscribe(b"lab/hello")
-
-while True:
-    client.check_msg()
-    time.sleep(0.05)`;
-
 const RULES = 'Three golden rules for umqtt.simple: (1) every Pico needs a unique client ID or Mosquitto kicks them off in a reconnect loop, (2) call client.set_callback(...) before client.connect(), (3) pass b"bytes" to publish() and subscribe(), and call .decode() inside your callback.';
 
 const DG = {
-    hello: SV(150, BOX(10, 20, 100, 70, 'Pico #1', 'sender.py') + BOX(160, 20, 100, 70, 'Pi broker', 'lab/hello') + BOX(310, 20, 100, 70, 'Pico #2', 'receiver.py') + AR(110, 55, 160) + AR(260, 55, 310) + T(60, 108, 'a0', 'middle', 10) + T(360, 108, 'a1', 'middle', 10) + T(360, 122, 'onboard LED blinks', 'middle', 10) + T(60, 122, 'publishes ON / OFF', 'middle', 10)),
     wifi: SV(135, PICO(120, []) + BOX(310, 10, 100, 100, 'Raspberry Pi', 'hotspot 10.42.0.1') + '<path d="M110 100H310" stroke-dasharray="4 6"/><path d="M199.4 89.4Q210 80.6 220.6 89.4M188.8 78.8Q210 61.2 231.2 78.8M178.2 68.2Q210 41.8 241.8 68.2"/><circle cx="210" cy="100" r="3" fill="currentColor"/>' + T(210, 126, 'SSID + password', 'middle', 10)),
     blink: SV(125, '<rect x="60" y="20" width="300" height="70" rx="8"/><rect x="40" y="40" width="20" height="30"/><rect x="190" y="35" width="50" height="40"/>' + T(215, 60, 'chip', 'middle', 11) + '<circle cx="310" cy="45" r="7" fill="#e05340" fill-opacity=".7"/><path d="M322 38l10-8M324 48l12-6"/>' + T(310, 72, 'onboard LED', 'middle', 10) + T(50, 90, 'USB', 'middle', 10) + T(210, 112, 'No wiring: Pin("LED") is built into the board', 'middle', 10)),
     button: SV(190, PICO(190, [[40, 'GP14 (pin 19)'], [100, 'GP15 (pin 20)'], [160, 'GND (pin 18)']]) + '<path d="M110 40H170M210 40H240V160M110 160H290M170 40L204 22"/><circle cx="170" cy="40" r="3.5" fill="currentColor"/><circle cx="210" cy="40" r="3.5" fill="currentColor"/><circle cx="240" cy="160" r="3.5" fill="currentColor"/><path d="M110 100h20"/><path d="' + RES(130, 100) + 'H290V118"/>' + LED(290, 118).replace(/M\d+ 144h28/, 'M276 144h28') + '<path d="M290 144V160"/>' + T(190, 62, 'button', 'middle', 10) + T(168, 86, '330 ohm', 'middle', 10) + T(306, 156, 'red LED', 'start', 11)),
@@ -154,71 +110,75 @@ const DG = {
 };
 
 const CARDS = [
-    ['Quick Start', [
-        ['Lab Order', [
-            h('1. Boot to the command line and reboot'),
-            c('sudo raspi-config nonint do_boot_behaviour B2\nsudo reboot'),
-            h('2. Start the private hotspot'),
-            c(`sudo nmcli device wifi hotspot ifname wlan0 ssid "${SSID}" password "${PW}"`),
-            h('3. Install the broker'),
-            c('sudo apt update && sudo apt install -y mosquitto mosquitto-clients'),
-            h('4. Find the Pico and flash it'),
-            c('mpremote devs\nmpremote a0 cp node.py :main.py + reset'),
-            h('5. Test from the Pi'),
-            c('mosquitto_sub -h localhost -t "#" -v\nmosquitto_pub -h localhost -t "pico/led" -m "ON"'),
-            n(`Every Pico needs its own client ID. The Pi hotspot address is ${BROKER}, which is the BROKER_IP in every Pico script.`)
+    ['Serial Console', [
+        ['Enable UART', [
+            n('A serial console lets you log in to a headless Pi 3B+ with no network, no monitor and no keyboard. Edit two files, then reboot once.'),
+            h('1. Enable the UART'),
+            c('sudo nano /boot/firmware/config.txt'),
+            n('Add this line at the bottom, under [all]. On older images the file is /boot/config.txt.'),
+            c('enable_uart=1'),
+            h('2. Turn on the serial console'),
+            c('sudo nano /boot/firmware/cmdline.txt'),
+            n('Add this at the very start of the line, followed by a space:'),
+            c('console=serial0,115200'),
+            n('cmdline.txt must stay ONE single line, with a single space between options. Do not press Enter. A line break stops the Pi booting cleanly.'),
+            h('3. Reboot once, after both files are saved'),
+            c('sudo reboot'),
+            h('4. Verify after the reboot'),
+            c('ls -l /dev/serial0'),
+            n('It should show a link to a serial device such as ttyS0 or ttyAMA0.')
         ]],
-        ['Flash the SD Card', [
+        ['Wiring', [
+            ['d', uartSvg()],
+            t(['Pi 3B+ pin', 'Adapter pin'], [
+                ['Pin 6 (GND)', 'GND'],
+                ['Pin 8 (GPIO14, TXD)', 'RX'],
+                ['Pin 10 (GPIO15, RXD)', 'TX']
+            ]),
+            n('Three wires only. Transmit goes to receive, so TX and RX cross. Leave the adapter VCC, 3.3V and 5V pin unconnected, because the Pi powers itself. Use an adapter with 3.3V logic, since Pi GPIO pins are not 5V tolerant.')
+        ]],
+        ['Connect', [
+            h('Install screen on the laptop'),
+            l('sudo apt update && sudo apt install screen'),
+            h('Find the adapter'),
+            l('ls /dev/ttyUSB*\ndmesg | grep tty'),
+            h('Connect at 115200 baud'),
+            l('screen /dev/ttyUSB0 115200'),
+            n('If the screen stays blank after connecting, press Enter once to wake the login prompt. Log in with the username and password you set in Imager.')
+        ]],
+        ['Screen Keys', [
+            t(['Keys', 'Action'], [
+                ['Ctrl+A, then K, then Y', 'Kill the current session and exit'],
+                ['Ctrl+A, then \\', 'Kill all windows and quit screen'],
+                ['Ctrl+A, then D', 'Detach: leave the session running in the background']
+            ], 'l'),
+            h('List and rejoin sessions'),
+            l('screen -ls\nscreen -r'),
+            n('After a detach the serial port stays in use until you rejoin and quit, or kill the session.')
+        ]],
+        ['Fixes', [
+            h('Cannot open line /dev/ttyUSB0: Permission denied'),
+            l('sudo usermod -a -G dialout $USER'),
+            n('Log out and back in so the new group applies.'),
+            h('Cannot open line: Device or resource busy'),
+            l('screen -ls\nscreen -r'),
+            n('An earlier screen session is still attached. Rejoin it and quit with Ctrl+A, K, Y.'),
+            h('Blank screen or garbage'),
+            n('Press Enter once. Then check that TX and RX are crossed, that the speed is 115200, and that the adapter is set to 3.3V.'),
+            h('The Pi stopped booting after editing cmdline.txt'),
+            n('Put the SD card in the laptop and open cmdline.txt in the boot partition. Make sure everything is on one line, with console=serial0,115200 and the original options separated by spaces.')
+        ]]
+    ]],
+    ['Pi Basics', [
+        ['New Pi', [
             h('One time, on your laptop or PC'),
             t(['Step', 'What to do'], [
                 ['1. Install Imager', 'Download Raspberry Pi Imager and insert a microSD card (16 GB or larger).'],
                 ['2. Device and OS', 'Choose your Pi model, then Raspberry Pi OS (or Raspberry Pi OS Lite if you only want the command line).'],
-                ['3. Settings', 'Click Next, then Edit Settings. Set the username and password, join an internet Wi-Fi network (needed once to download packages) and enable SSH under Services.'],
+                ['3. Settings', 'Click Next, then Edit Settings. Set the username and password, join an internet Wi-Fi network (needed once to download packages).'],
                 ['4. Write and boot', 'Click Yes to flash, put the card in the Pi and connect power (5V, 2.5A or better).']
             ])
         ]],
-        ['Provision a Pico', [
-            t(['Step', 'What to do'], [
-                ['1. BOOTSEL', 'Hold the white BOOTSEL button while plugging the Pico in by USB, then release. A drive named RPI-RP2 appears.'],
-                ['2. Firmware', 'Drag the matching MicroPython .uf2 onto the drive: RPI_PICO_W for a Pico WH, RPI_PICO2_W for a Pico 2 W. The board reboots by itself.'],
-                ['3. Check', 'Plug it into the Pi and run the command below.'],
-                ['4. MQTT library', 'Install umqtt.simple while the Pi has internet.']
-            ]),
-            c('mpremote devs\nmpremote a0 mip install umqtt.simple')
-        ]],
-        ['Verify', [
-            h('Broker and hotspot'),
-            c('hostname -I\nsystemctl is-active mosquitto'),
-            n(`hostname -I should print ${BROKER} and the second command should print active.`),
-            h('Run a script on the Pico from RAM only (flash untouched)'),
-            c('mpremote a0 run my_script.py')
-        ]]
-    ]],
-    ['Smoke Test', [
-        ['Check', [
-            ['d', DG.hello],
-            n('Two-Pico hello world: Pico #1 publishes ON and OFF through the Pi broker and Pico #2 blinks its onboard LED. Both Picos need MicroPython and umqtt.simple.'),
-            h('Plug in both Picos, then on the Pi'),
-            c('sudo nmcli connection up Hotspot\nsudo systemctl restart mosquitto\nmpremote devs'),
-            n('mpremote devs should list two boards, for example ttyACM0 and ttyACM1.')
-        ]],
-        ['sender.py', [
-            n('Save with nano sender.py on the Pi. It runs on Pico #1 (a0) and alternates ON and OFF on lab/hello every 2 seconds.'),
-            m(SENDER)
-        ]],
-        ['receiver.py', [
-            n('Save with nano receiver.py on the Pi. It runs on Pico #2 (a1) and sets its onboard LED from each message on lab/hello.'),
-            m(RECEIVER)
-        ]],
-        ['Run', [
-            h('Start the receiver in the background, then the sender'),
-            c('mpremote a1 run receiver.py &\nmpremote a0 run sender.py'),
-            h('Optional: watch the messages in another terminal'),
-            pl(`mosquitto_sub -h ${BROKER} -t "lab/hello" -v`),
-            n('Pico #2 blinks every 2 seconds over Wi-Fi. Press Ctrl+C to stop.')
-        ]]
-    ]],
-    ['Pi Basics', [
         ['Power', [
             h('Safe shutdown (wait for the green ACT LED to stop)'),
             c('sudo shutdown -h now'),
@@ -289,112 +249,10 @@ const CARDS = [
             n(`Every Pi is ${BROKER} on its own hotspot, so there is no clash. A Pico picks its Pi by the SSID and password in its script, so moving a Pico to another Pi means changing only those two values.`),
             n('Client IDs only need to be unique on one broker. Use different channels (1, 6, 11) for hotspots in the same room.')
         ]],
-        ['Remote Access', [
-            h('Turn on SSH'),
-            c('sudo raspi-config nonint do_ssh 0'),
-            h('Log in from another computer on the hotspot'),
-            l(`ssh <user>@${BROKER}`),
-            h('Copy a file to the Pi'),
-            l(`scp node.py <user>@${BROKER}:~`),
-            n('For key only login, shortcuts and more file copy tools, see the SSH card.')
-        ]],
         ['Web Server', [
             h('Serve the current folder'),
             c('python3 -m http.server 8000'),
             n(`Browse to http://${BROKER}:8000 from any device on the hotspot. Press Ctrl+C to stop.`)
-        ]]
-    ]],
-    ['SSH', [
-        ['Key Setup', [
-            n('Goal: only your laptop can log in to the Pi, using a key instead of a password. The private key is made on the laptop and never leaves it. The Pi only ever receives the public half.'),
-            h('1. Make sure SSH is on (passwords still work for now)'),
-            c('sudo raspi-config nonint do_ssh 0'),
-            h('2. Create a key that exists only on this laptop'),
-            l('ssh-keygen -t ed25519 -f ~/.ssh/id_ed25519_pi -C "pi-lab laptop"'),
-            n('Choose a passphrase when asked. id_ed25519_pi is the private key, so never copy it anywhere. id_ed25519_pi.pub is the public key that goes on the Pi.'),
-            h('3. Install the public key on the Pi (asks for the Pi password one last time)'),
-            l(`ssh-copy-id -i ~/.ssh/id_ed25519_pi.pub <user>@${BROKER}`),
-            h('4. Test the key login'),
-            l(`ssh -i ~/.ssh/id_ed25519_pi <user>@${BROKER}`),
-            n('You should reach the Pi without a password prompt. A passphrase prompt for the key itself is normal.'),
-            n('Shortcut for a fresh SD card: in Raspberry Pi Imager, under Edit Settings, Services, choose Allow public-key authentication only and paste the contents of id_ed25519_pi.pub. The Pi is then key-only from its first boot.')
-        ]],
-        ['Lock Down', [
-            n('Do this only after the key login in Key Setup works, and keep that SSH session open until the final test passes.'),
-            h('1. Turn off password logins'),
-            c('printf "PasswordAuthentication no\\nKbdInteractiveAuthentication no\\nPubkeyAuthentication yes\\nPermitRootLogin no\\n" | sudo tee /etc/ssh/sshd_config.d/01-key-only.conf'),
-            h('2. Check the syntax, then reload'),
-            c('sudo sshd -t && sudo systemctl reload ssh'),
-            h('3. Confirm what the server is really using'),
-            c('sudo sshd -T | grep -Ei "passwordauthentication|pubkeyauthentication|permitrootlogin"'),
-            h('4. Prove passwords are refused (open a second terminal)'),
-            l(`ssh -o PubkeyAuthentication=no <user>@${BROKER}`),
-            n('Expected result: Permission denied (publickey). Other people on the hotspot can still reach port 22, but without your private key they cannot log in.'),
-            h('Optional: allow only your account'),
-            c('echo "AllowUsers <user>" | sudo tee /etc/ssh/sshd_config.d/02-allow-user.conf\nsudo sshd -t && sudo systemctl reload ssh'),
-            n('If the laptop is lost or reinstalled, the key is gone. Add a backup key first (see Keys and Fixes), or re-flash the SD card with your public key in Imager.')
-        ]],
-        ['Log In', [
-            h('Log in'),
-            l(`ssh <user>@${BROKER}`),
-            h('Log in with a specific key'),
-            l(`ssh -i ~/.ssh/id_ed25519_pi <user>@${BROKER}`),
-            h('Save a shortcut in ~/.ssh/config on the laptop'),
-            l(`Host pi\n    HostName ${BROKER}\n    User <user>\n    IdentityFile ~/.ssh/id_ed25519_pi\n    IdentitiesOnly yes`),
-            h('Then everything gets shorter'),
-            l('ssh pi\nssh pi hostname -I\nssh pi "sudo systemctl is-active mosquitto"'),
-            h('Watch all MQTT traffic from the laptop'),
-            l('ssh pi mosquitto_sub -h localhost -t "#" -v'),
-            h('Open the Pi web server on the laptop through a tunnel'),
-            l('ssh -L 8000:localhost:8000 pi'),
-            n('With the tunnel open and python3 -m http.server 8000 running on the Pi, browse to http://localhost:8000 on the laptop. Type exit or press Ctrl+D to leave the Pi.')
-        ]],
-        ['scp', [
-            t(['Command', 'Action'], [
-                ['scp node.py pi:~', 'Laptop to the Pi home folder'],
-                ['scp a.py b.py pi:~/lab/', 'Several files at once'],
-                ['scp -r project/ pi:~', 'A whole folder'],
-                ['scp pi:~/log.txt .', 'Pi to the laptop, into the current folder'],
-                [`scp -i ~/.ssh/id_ed25519_pi node.py <user>@${BROKER}:~`, 'Without the config shortcut'],
-                ['scp -P 2222 node.py pi:~', 'A different port (capital P for scp, lowercase p for ssh)']
-            ], 'l'),
-            n('The pi: shortcut comes from the Host pi entry in the config file. Key login means scp never asks for a password.')
-        ]],
-        ['sftp and rsync', [
-            h('Interactive file browser'),
-            l('sftp pi'),
-            t(['Inside sftp', 'Action'], [
-                ['ls, cd, pwd', 'Look around on the Pi'],
-                ['lls, lcd, lpwd', 'Look around on the laptop (l for local)'],
-                ['put node.py', 'Upload a file'],
-                ['get log.txt', 'Download a file'],
-                ['mkdir lab', 'Make a folder on the Pi'],
-                ['exit', 'Leave sftp']
-            ], 'l'),
-            h('Sync a folder, copying only what changed'),
-            l('rsync -avz --progress ~/pico_code/ pi:~/pico_code/'),
-            h('Preview what rsync would do'),
-            l('rsync -avzn ~/pico_code/ pi:~/pico_code/'),
-            n('A trailing slash on the source means copy the contents of the folder. rsync must be on both computers, so install it on the Pi if the command is missing.'),
-            c('sudo apt install -y rsync')
-        ]],
-        ['Keys and Fixes', [
-            h('Type the key passphrase once per session'),
-            l('eval "$(ssh-agent -s)"\nssh-add ~/.ssh/id_ed25519_pi'),
-            h('Show a key fingerprint'),
-            l('ssh-keygen -lf ~/.ssh/id_ed25519_pi.pub'),
-            h('Add a backup key or a second laptop (works while the first key still logs in)'),
-            l('ssh-copy-id -i ~/.ssh/id_backup.pub pi'),
-            h('See which keys the Pi trusts, and remove one by deleting its line'),
-            c('cat ~/.ssh/authorized_keys\nnano ~/.ssh/authorized_keys'),
-            h('REMOTE HOST IDENTIFICATION HAS CHANGED (after re-flashing the SD card)'),
-            l(`ssh-keygen -R ${BROKER}`),
-            h('Permission denied (publickey): fix the folder permissions on the Pi'),
-            c('chmod 700 ~/.ssh\nchmod 600 ~/.ssh/authorized_keys'),
-            h('Show the login attempt in detail'),
-            l('ssh -v pi'),
-            h('Read the server log on the Pi'),
-            c('sudo journalctl -u ssh -n 20')
         ]]
     ]],
     ['Mosquitto', [
@@ -475,7 +333,16 @@ const CARDS = [
             ])
         ]]
     ]],
-    ['Pico Snippets', [
+    ['Pico', [
+        ['Provision a Pico', [
+            t(['Step', 'What to do'], [
+                ['1. BOOTSEL', 'Hold the white BOOTSEL button while plugging the Pico in by USB, then release. A drive named RPI-RP2 appears.'],
+                ['2. Firmware', 'Drag the matching MicroPython .uf2 onto the drive: RPI_PICO_W for a Pico WH, RPI_PICO2_W for a Pico 2 W. The board reboots by itself.'],
+                ['3. Check', 'Plug it into the Pi and run the command below.'],
+                ['4. MQTT library', 'Install umqtt.simple while the Pi has internet.']
+            ]),
+            c('mpremote devs\nmpremote a0 mip install umqtt.simple')
+        ]],
         ['Wi-Fi', [
             ['d', DG.wifi],
             m(WIFI)
@@ -589,6 +456,71 @@ while True:
             n('The screen only shows 16 characters per row, so slide a 16 character window along a longer message. A smaller sleep scrolls faster.'),
             m('from machine import I2C, Pin\nfrom DIYables_LCD_I2C import DIYables_LCD_I2C\nimport utime\n\nCOLS = 16\n\ni2c = I2C(0, sda=Pin(0), scl=Pin(1), freq=400000)\nlcd = DIYables_LCD_I2C(i2c, 0x27, 2, COLS)\nlcd.backlight_on()\nlcd.clear()\nlcd.set_cursor(0, 0)\nlcd.print("Scroll demo")\n\nmsg = "Scrolling text on a tiny screen   "\npadded = " " * COLS + msg\nloop = padded + padded\n\nwhile True:\n    for i in range(len(padded)):\n        lcd.set_cursor(0, 1)\n        lcd.print(loop[i:i + COLS])\n        utime.sleep_ms(300)')
         ]]
+    ]],
+    ['Pico W Pinout', [
+        ['Diagram', [
+            ['d', picoSvg()],
+            n('The Pico W and the Pico 2 W have the same pins in the same places. The only changes are the chip (RP2040 or RP2350) and the printing on the board. Pin numbers are the physical pins counted down the left side and back up the right side from the USB end.'),
+            n('Every GPIO pin can also do PWM. Each pin lists only its default I2C, SPI and UART choices, and many pins can be moved to other buses in software.')
+        ]],
+        ['Buses', [
+            t(['Bus', 'Pins (GP numbers)'], [
+                ['I2C0 SDA / SCL', 'GP0 / GP1, GP4 / GP5, GP8 / GP9, GP12 / GP13, GP16 / GP17, GP20 / GP21'],
+                ['I2C1 SDA / SCL', 'GP2 / GP3, GP6 / GP7, GP10 / GP11, GP14 / GP15, GP18 / GP19, GP26 / GP27'],
+                ['UART0 TX / RX', 'GP0 / GP1, GP12 / GP13, GP16 / GP17'],
+                ['UART1 TX / RX', 'GP4 / GP5, GP8 / GP9'],
+                ['SPI0 RX, CSn, SCK, TX', 'GP0 to GP3, GP4 to GP7, GP16 to GP19'],
+                ['SPI1 RX, CSn, SCK, TX', 'GP8 to GP11, GP12 to GP15'],
+                ['ADC0, ADC1, ADC2', 'GP26, GP27, GP28 (pins 31, 32, 34)']
+            ]),
+            n('The snippets in this reference use I2C0 on GP0 / GP1 (LCD), I2C0 on GP4 / GP5 (I2C scan), PWM on GP15 and GP16, and the internal temperature sensor on ADC4.')
+        ]],
+        ['Power and Rules', [
+            t(['Pin', 'What it does'], [
+                ['VBUS (pin 40)', '5V straight from the USB port, only present when USB is plugged in'],
+                ['VSYS (pin 39)', 'Main power input for the board, also where a battery pack connects'],
+                ['3V3(OUT) (pin 36)', 'The 3.3V supply for small sensors and displays'],
+                ['3V3_EN (pin 37)', 'Pull to GND to switch the 3.3V supply off'],
+                ['RUN (pin 30)', 'Pull to GND to reset the board'],
+                ['ADC_VREF, AGND', 'Clean reference and ground for analog readings']
+            ]),
+            n('All GPIO pins are 3.3V only and are not 5V tolerant. Never connect a 5V signal straight to a GPIO pin.'),
+            n('Use a resistor in series with every LED. Servos and motors should have their own supply, not the 3V3(OUT) pin.'),
+            n('On the Pico W the onboard LED is not on a normal GPIO pin. It is driven through the wireless chip, which is why the code uses machine.Pin("LED").'),
+            n('GP23, GP24, GP25 and GP29 are used by the wireless chip and are not on the header.')
+        ]]
+    ]],
+    ['Pi 3B+ Pinout', [
+        ['Diagram', [
+            ['d', piSvg()],
+            n('Physical pin numbers, as printed on the diagram, count along the header with the odd pins on the inside row and the even pins on the edge row. GPIO numbers are the BCM numbers that gpiozero and most libraries use.')
+        ]],
+        ['Buses', [
+            t(['Bus', 'Pins (physical)'], [
+                ['I2C1 SDA / SCL', '3 (GPIO2) / 5 (GPIO3)'],
+                ['UART TXD / RXD', '8 (GPIO14) / 10 (GPIO15)'],
+                ['SPI0 MOSI, MISO, SCLK', '19 (GPIO10), 21 (GPIO9), 23 (GPIO11)'],
+                ['SPI0 CE0, CE1', '24 (GPIO8), 26 (GPIO7)'],
+                ['SPI1 MISO, MOSI, SCLK', '35 (GPIO19), 38 (GPIO20), 40 (GPIO21)'],
+                ['PWM0', '12 (GPIO18), 32 (GPIO12)'],
+                ['PWM1', '33 (GPIO13), 35 (GPIO19)'],
+                ['HAT ID EEPROM', '27 (GPIO0), 28 (GPIO1), reserved, do not use']
+            ]),
+            h('Turn on I2C and SPI'),
+            c('sudo raspi-config nonint do_i2c 0\nsudo raspi-config nonint do_spi 0'),
+            h('Look for I2C devices on bus 1'),
+            c('sudo apt install -y i2c-tools\ni2cdetect -y 1')
+        ]],
+        ['Power and Rules', [
+            t(['Pins', 'What they do'], [
+                ['1, 17 (3.3V)', 'Small current only, for sensors and displays'],
+                ['2, 4 (5V)', 'Wired straight to the power input, so never connect them to a GPIO pin'],
+                ['6, 9, 14, 20, 25, 30, 34, 39 (GND)', 'Ground, any of them will do']
+            ]),
+            n('All GPIO pins are 3.3V logic and are not 5V tolerant. A 5V signal on a GPIO pin can damage the board.'),
+            n('Use a resistor in series with every LED, and power motors and servos from their own supply.'),
+            n('Pins 6, 8 and 10 are the ones used for the serial console. See the Serial Console card.')
+        ]]
     ]]
 ];
 
@@ -603,13 +535,42 @@ const block = ([k, a, b, d]) => {
     return a;
 };
 
+const openZoom = svg => {
+    let z = 1;
+    const o = document.createElement('div');
+    o.className = 'pi-zoom';
+    o.innerHTML = `<div class="pi-zoom-bar"><button type="button" data-z="out">-</button><span class="pi-zoom-val">100%</span><button type="button" data-z="in">+</button><button type="button" data-z="reset">reset</button><button type="button" data-z="close">close</button></div><div class="pi-zoom-body"><div class="pi-zoom-pane"></div></div>`;
+    const pane = o.querySelector('.pi-zoom-pane');
+    const val = o.querySelector('.pi-zoom-val');
+    const copy = svg.cloneNode(true);
+    copy.classList.remove('pi-diagram', 'pi-pinout');
+    pane.appendChild(copy);
+    const apply = () => { pane.style.width = `${z * 100}%`; val.textContent = `${Math.round(z * 100)}%`; };
+    const close = () => { o.remove(); document.removeEventListener('keydown', key); };
+    const key = e => { if (e.key === 'Escape') close(); };
+    o.addEventListener('click', e => {
+        const b = e.target.closest('button');
+        if (b) {
+            const a = b.dataset.z;
+            if (a === 'in') z = Math.min(4, z + 0.25);
+            else if (a === 'out') z = Math.max(0.5, z - 0.25);
+            else if (a === 'reset') z = 1;
+            else close();
+            apply();
+        } else if (e.target === o) close();
+    });
+    document.addEventListener('keydown', key);
+    document.body.appendChild(o);
+    apply();
+};
+
 window._registerProject({
     id: 'pi-iot',
-    label: 'Pi MQTT IoT Reference',
+    label: 'Raspberry Pi IoT Reference',
     layout: 'responsive',
     cats: ['Tools'],
     thumb: 'pi_iot.svg',
-    desc: 'A quick reference for Raspberry Pi command line setup, key only SSH, a private hotspot, the Mosquitto MQTT broker, mpremote, and MicroPython snippets for Pico WH boards, with a circuit or block diagram for every Pico snippet.',
+    desc: 'A quick reference for Raspberry Pi command line setup, a private hotspot, the Mosquitto MQTT broker, mpremote, and MicroPython snippets for Pico WH boards, with a circuit or block diagram for every Pico snippet.',
     init(container) {
         let ci = 0, si = 0;
 
@@ -632,7 +593,9 @@ window._registerProject({
             const card = e.target.closest('.pi-card');
             const sub = e.target.closest('.pi-sub');
             const copy = e.target.closest('.pi-copy');
-            if (card) { ci = +card.dataset.i; si = 0; draw(); }
+            const img = e.target.closest('svg.pi-diagram, svg.pi-pinout');
+            if (img) openZoom(img);
+            else if (card) { ci = +card.dataset.i; si = 0; draw(); }
             else if (sub) { si = +sub.dataset.i; draw(); }
             else if (copy) {
                 try { navigator.clipboard.writeText(copy.nextElementSibling.textContent); } catch (err) { }
