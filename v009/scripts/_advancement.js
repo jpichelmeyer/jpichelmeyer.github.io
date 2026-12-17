@@ -283,6 +283,9 @@ const scholarshipItems = a => [
 
 const RECRUITMENT = [
     { label: 'AY 2026-2027 J-term', events: [
+        { date: '2027 02 06', day: 'Saturday', name: 'Lincoln Scholarship (8:30am-12:30 pm)' },
+        { date: '2027 01 23', day: 'Saturday', name: 'Wisconsin Aerial Jam (Aerial Jam Pro)' },
+        { date: '2027 01 22', day: 'Friday', name: 'Lincoln Scholarship (1:30-4:30 pm)' },
         { date: '2027 01 18', day: 'Monday', name: 'Engineering and Computing Scholars Day' },
         { date: '2027 01 17', day: 'Sunday', name: '2027 Wisconn Valley Robotics (Elementary)' },
         { date: '2027 01 16', day: 'Saturday', name: '2027 Wisconn valley Robotics (High school)' },
