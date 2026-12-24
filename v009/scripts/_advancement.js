@@ -426,11 +426,15 @@ function renderScholarship() {
     host.innerHTML = sec('Departmental Scholarship', `
         <div class="inst-wheel">${svg}${slices}</div>
         <div class="inst-wheel-detail" id="inst-wheel-detail" hidden></div>`)
-    + sec('Institutional Scholarship', INST.map(([t, h]) => sec(t, `<p class="inst-plab-card-desc">${esc(h)}</p>`)).join(''))
+    + sec('Institutional Scholarship', INST.map(([t, h]) => sec(t, `<p class="inst-plab-card-desc">${esc(h)}</p>`)).join(''));
+    
+    /*
     + `<div class="plab-footer">
             <button type="button" class="plab-btn plab-btn-quiet" data-dossier="midpoint">Print third-year review packet&hellip;</button>
             <button type="button" class="plab-btn plab-btn-quiet" data-dossier="tenure">Print tenure packet&hellip;</button>
         </div>`;
+    */
+    
     wireSecs(host);
     const card = host.querySelector('#inst-wheel-detail');
     host.querySelectorAll('.inst-badge').forEach(b => b.addEventListener('click', () => {

@@ -1,0 +1,181 @@
+{
+    "id": "csc2720",
+    "pre": "CSC",
+    "num": "2720",
+    "short": "Game Dev II",
+    "full": "Game Development I",
+    "svg": "csc2710.svg",
+    "days": "MWF",
+    "time": "9:15am-10:20am",
+    "sem": "AY 2026-2027 Spring",
+    "place": "TBD",
+    "prereq": "csc1810",
+    "catalog": "Video games are serious work. Reaching far beyond the multibillion-dollar gaming industry, the lessons of video game development increasingly translate to disparate fields requiring simulation, training, and easy-to-use interfaces. This course introduces students to the game development and design process. Students will build games representative of a variety of genres. This is a project-based course.",
+    "goals": [
+        {
+            "num": 1,
+            "action": "Utilize",
+            "detail": "the features, tools, and workflows of a game engine to develop two-dimensional games.",
+            "blooms": 3
+        },
+        {
+            "num": 2,
+            "action": "Implement",
+            "detail": "foundational gameplay systems, including player input, movement, collision detection, and game state management.",
+            "blooms": 3
+        },
+        {
+            "num": 3,
+            "action": "Integrate",
+            "detail": "visual and audio assets, including sprite-based animations, user interfaces, sound effects, and music.",
+            "blooms": 3
+        },
+        {
+            "num": 4,
+            "action": "Apply",
+            "detail": "programming, debugging, and testing techniques to develop functional gameplay mechanics.",
+            "blooms": 4
+        },
+        {
+            "num": 5,
+            "action": "Develop",
+            "detail": "complete, playable two-dimensional games by integrating multiple gameplay systems.",
+            "blooms": 6
+        }
+    ],
+    "courseColor": "#ffd1a6",
+    "srcColor": {
+        "MSDOC": [
+            "#0078d4",
+            "#e8f0fe"
+        ],
+        "CPP": [
+            "#2d4a22",
+            "#a3d977"
+        ]
+    },
+    "schedule": [
+        {
+            "theme": "Fundamentals",
+            "trs": [
+                {
+                    "Game Engine Landscape": "csc2710/engine_landscape.html",
+                    "Game Development Concepts Survey": "csc2710/concepts_survey.html",
+                    "PyGame setup": "csc2710/pygame_setup.html",
+                    "The main game loop": "csc2710/main_loop.html"
+                },
+                {
+                    "Delta time and frame rate": "csc2710/delta_time.html",
+                    "Event polling and input": "csc2710/input_events.html",
+                    "Rendering and draw order": "csc2710/rendering.html"
+                },
+                {
+                    "Entity lifecycle: create, update, draw, destroy": "csc2710/entity_lifecycle.html",
+                    "Sprite groups": "csc2710/sprite_groups.html",
+                    "AABB collisions": "csc2710/aabb_collisions.html",
+                    "Game states": "csc2710/game_states.html"
+                },
+                {
+                    "Flex": "",
+                    "Review": "",
+                    "Exam 1": ""
+                }
+            ]
+        },
+        {
+            "theme": "Engines",
+            "trs": [
+                {
+                    "Godot setup": "",
+                    "Nodes and scenes": "",
+                    "GDScript": "",
+                    "_process vs the hand-written loop": ""
+                },
+                {
+                    "User input and movement": "",
+                    "Tilemaps": "",
+                    "Collisions": ""
+                },
+                {
+                    "Sprite sheets": "",
+                    "AnimationPlayer node": "",
+                    "Godot signals": ""
+                },
+                {
+                    "BREAK": ""
+                },
+                {
+                    "Instancing": "",
+                    "Hitboxes": "",
+                    "Hurtboxes": "",
+                    "Health systems": ""
+                },
+                {
+                    "HUD": "",
+                    "AI routing": "",
+                    "Scene changing": ""
+                },
+                {
+                    "Flex": "",
+                    "Review": "",
+                    "Exam 2": ""
+                }
+            ]
+        },
+        {
+            "theme": "Portability",
+            "trs": [
+                {
+                    "Prowl setup": "",
+                    "Nodes vs GameObjects": "",
+                    "Nodes vs components": ""
+                },
+                {
+                    "extends vs public class": "",
+                    "_process vs void Update()": "",
+                    "_physics_process vs void FixedUpdate()": ""
+                },
+                {
+                    "CharacterBody2D vs RigidBody2D": "",
+                    "User input": "",
+                    "Porting a Godot mechanic": ""
+                },
+                {
+                    "signals vs Prowl Actions": "",
+                    "CanvasLayer vs Canvas": "",
+                    "Engine trade-offs": ""
+                },
+                {
+                    "Flex": "",
+                    "Review": "",
+                    "Exam 3": ""
+                }
+            ]
+        }
+    ],
+    "assess": [
+        {
+            "name": "Exams",
+            "type": "exam",
+            "description": "In class, sit-down, paper exam. No notes or resources outside of a pencil and eraser. Covers all three modules of the course.",
+            "percentage": "60",
+            "colorbg": "#7cbf8e",
+            "colorfont": "#1f1f1f"
+        },
+        {
+            "name": "Quizzes",
+            "type": "quiz",
+            "description": "A short in-class quiz each week on the prior week's reading and concepts.",
+            "percentage": "40"
+        }
+    ],
+    "instructions": {
+        "Presentation 1": "Here is an <b>HTML-syntax</b> string",
+        "Presentation 2": "Here is an <b>HTML-syntax</b> string",
+        "Presentation 3": "Here is an <b>HTML-syntax</b> string",
+        "Progress reports": "Here is an <b>HTML-syntax</b> string"
+    },
+    "materials": "Laptop, writing utensils, paper",
+    "credits": "4",
+    "files": []
+}
