@@ -2,6 +2,7 @@
 
 import { esc, qsa } from './__utils.js';
 import { picoSvg, piSvg, uartSvg } from './_projects_desktop_pi_iot_pinouts.js';
+import { PARTS } from './_projects_desktop_pi_iot_components.js';
 
 const SSID = 'YOUR_HOTSPOT_NAME';
 const PW = 'YOUR_PASSWORD';
@@ -144,7 +145,10 @@ const CARDS = [
             l('ls /dev/ttyUSB*\ndmesg | grep tty'),
             h('Connect at 115200 baud'),
             l('screen /dev/ttyUSB0 115200'),
-            n('If the screen stays blank after connecting, press Enter once to wake the login prompt. Log in with the username and password you set in Imager.')
+            n('If the screen stays blank after connecting, press Enter once to wake the login prompt. Log in with the username and password you set in Imager.'),
+            h('Open a Pico REPL the same way'),
+            l('screen /dev/ttyACM0 115200'),
+            n('A USB-to-TTL adapter appears as /dev/ttyUSB0. A Pico appears as /dev/ttyACM0.')
         ]],
         ['Screen Keys', [
             t(['Keys', 'Action'], [
@@ -155,6 +159,33 @@ const CARDS = [
             h('List and rejoin sessions'),
             l('screen -ls\nscreen -r'),
             n('After a detach the serial port stays in use until you rejoin and quit, or kill the session.')
+        ]],
+        ['tmux', [
+            n('tmux splits one terminal into panes, so you can watch the serial console and the MQTT traffic at the same time. It runs on the laptop or on the Pi. Ctrl+B is the prefix: press Ctrl+B, let go, then press the next key.'),
+            h('Start a session'),
+            pl('tmux'),
+            pl('tmux new -s lab'),
+            t(['Keys', 'Action'], [
+                ['Ctrl+B, then "', 'Split into a top pane and a bottom pane'],
+                ['Ctrl+B, then %', 'Split into a left pane and a right pane'],
+                ['Ctrl+B, then Up or Down arrow', 'Move between the top and bottom panes'],
+                ['Ctrl+B, then Left or Right arrow', 'Move between side by side panes'],
+                ['Ctrl+B, then o', 'Jump to the next pane'],
+                ['Ctrl+B, then x', 'Close the current pane (answer y)'],
+                ['Ctrl+B, then d', 'Detach and leave the session running']
+            ], 'pl'),
+            h('Move between panes from the command line'),
+            pl('tmux select-pane -U\ntmux select-pane -D'),
+            h('List and rejoin sessions'),
+            pl('tmux ls\ntmux attach -t lab'),
+            h('Close one session, or everything'),
+            pl('tmux kill-session -t lab\ntmux kill-server'),
+            n('kill-server ends every tmux session and every program running inside them.'),
+            h('Example: serial console on top, MQTT traffic below'),
+            n('Start tmux and type this in the top pane:'),
+            l('screen /dev/ttyUSB0 115200'),
+            n('Press Ctrl+B then " , move down, and type this in the new pane:'),
+            pl(`mosquitto_sub -h ${BROKER} -t "#" -v`)
         ]],
         ['Fixes', [
             h('Cannot open line /dev/ttyUSB0: Permission denied'),
@@ -185,6 +216,29 @@ const CARDS = [
             h('Reboot'),
             c('sudo reboot'),
             n('Always shut down in software before pulling power, or the SD card can corrupt.')
+        ]],
+        ['Services', [
+            n('systemctl starts, stops and checks the background services (daemons) on the Pi, such as mosquitto and ssh. Replace NAME with the service.'),
+            t(['Command', 'Action'], [
+                ['sudo systemctl status NAME', 'Running or not, plus the latest log lines'],
+                ['systemctl is-active NAME', 'One word: active or inactive'],
+                ['systemctl is-enabled NAME', 'Starts at boot: enabled or disabled'],
+                ['sudo systemctl start NAME', 'Start it now (not at boot)'],
+                ['sudo systemctl stop NAME', 'Stop it now (it returns at next boot if enabled)'],
+                ['sudo systemctl restart NAME', 'Stop and start again, for example after editing a config'],
+                ['sudo systemctl enable NAME', 'Start at every boot (does not start it now)'],
+                ['sudo systemctl enable --now NAME', 'Start at every boot and start it right now'],
+                ['sudo systemctl disable NAME', 'Stop starting at boot (leaves it running now)'],
+                ['sudo systemctl disable --now NAME', 'Stop it now and stop it starting at boot'],
+                ['systemctl list-units --type=service --state=running', 'Everything currently running'],
+                ['sudo journalctl -u NAME -n 20 -f', 'Follow the service log live']
+            ], 'p'),
+            n('enable on its own needs a service name after it. A command with no NAME does nothing useful.'),
+            h('Keep SSH switched off'),
+            c('sudo systemctl disable --now ssh'),
+            h('Confirm it is off'),
+            c('systemctl is-enabled ssh\nsudo systemctl status ssh'),
+            n('Expect disabled and inactive. With SSH off, the Serial Console card is the way in to a headless Pi. If SSH answers again after a reboot, also check systemctl is-enabled ssh.socket.')
         ]],
         ['Boot Mode', [
             h('Boot to the command line (saves about 400MB of RAM)'),
@@ -229,6 +283,42 @@ const CARDS = [
             c(`sudo nmcli connection down Hotspot\nsudo nmcli connection up "${HOME}"`),
             n(`The Pi is always ${BROKER} on its own hotspot. Use that as BROKER_IP.`)
         ]],
+        ['Connections', [
+            h('Scan for nearby Wi-Fi networks'),
+            c('sudo nmcli device wifi list'),
+            c('sudo nmcli device wifi list --rescan yes'),
+            h('List every saved connection'),
+            c('sudo nmcli connection show'),
+            h('Show only the active ones'),
+            c('sudo nmcli connection show --active'),
+            h('Bring a connection up or down'),
+            c('sudo nmcli connection up "NAME"\nsudo nmcli connection down "NAME"'),
+            h('Show the state of each network device'),
+            c('nmcli device status'),
+            h('Join a normal Wi-Fi network once'),
+            c(`sudo nmcli device wifi connect "${HOME}" password "YOUR_PASSWORD"`),
+            h('Turn the Wi-Fi radio off or on'),
+            c('sudo nmcli radio wifi off\nsudo nmcli radio wifi on'),
+            n('NAME is the connection name shown in the first column of nmcli connection show, for example Hotspot or Hotspot-1. It is not always the same as the Wi-Fi network name.')
+        ]],
+        ['Edit Profiles', [
+            h('Rename a connection'),
+            c('sudo nmcli connection modify "OLD_NAME" connection.id "NEW_NAME"'),
+            h('Change the Wi-Fi network name (SSID)'),
+            c('sudo nmcli connection modify "NEW_NAME" 802-11-wireless.ssid "NEW_SSID"'),
+            h('Change the Wi-Fi password'),
+            c('sudo nmcli connection modify "NEW_NAME" wifi-sec.psk "NEW_PASSWORD"'),
+            h('Apply the change by cycling the connection'),
+            c('sudo nmcli connection down "NEW_NAME"\nsudo nmcli connection up "NEW_NAME"'),
+            n('Changes to a saved connection only take effect after it is brought down and up again. If you change the hotspot name or password, update the SSID and password in every Pico script too.'),
+            h('Start a connection at boot, and rank it above others'),
+            c('sudo nmcli connection modify "NAME" connection.autoconnect yes connection.autoconnect-priority 100'),
+            h('Check autoconnect and priority for every connection'),
+            c('nmcli -f NAME,TYPE,AUTOCONNECT,AUTOCONNECT-PRIORITY connection show'),
+            h('Delete a saved connection'),
+            c('sudo nmcli connection delete "NAME"'),
+            n('Deleting the hotspot profile removes its settings. Create it again from the Hotspot tab if you need it back.')
+        ]],
         ['Channel and Range', [
             h('See which channels nearby networks use'),
             c('nmcli device wifi list'),
@@ -260,13 +350,19 @@ const CARDS = [
             h('Install the broker and the command line clients'),
             c('sudo apt update && sudo apt install -y mosquitto mosquitto-clients'),
             h('Allow anonymous access on port 1883 (local lab only)'),
-            c('echo -e "listener 1883\\nallow_anonymous true" | sudo tee /etc/mosquitto/conf.d/local.conf\nsudo systemctl restart mosquitto')
+            c('echo -e "listener 1883\\nallow_anonymous true" | sudo tee /etc/mosquitto/conf.d/local.conf\nsudo systemctl restart mosquitto'),
+            h('Make sure it starts at every boot'),
+            c('sudo systemctl enable --now mosquitto\nsystemctl is-enabled mosquitto'),
+            n('The apt install usually enables the broker already, and is-enabled should print enabled. The enable command is safe to run again.')
         ]],
         ['Admin', [
             t(['Command', 'Purpose'], [
                 ['sudo systemctl status mosquitto', 'Is the broker running or crashed'],
                 ['systemctl is-active mosquitto', 'One word answer: active or not'],
                 ['sudo systemctl restart mosquitto', 'Reload after config changes'],
+                ['sudo systemctl enable --now mosquitto', 'Start at every boot and start it right now'],
+                ['systemctl is-enabled mosquitto', 'enabled means it starts at boot'],
+                ['sudo systemctl disable --now mosquitto', 'Stop it and stop it starting at boot'],
                 ['sudo journalctl -u mosquitto -n 20 -f', 'Follow live connection and error logs'],
                 ['ss -tulpn | grep 1883', 'Check the broker is listening on 1883']
             ], 'p')
@@ -457,6 +553,7 @@ while True:
             m('from machine import I2C, Pin\nfrom DIYables_LCD_I2C import DIYables_LCD_I2C\nimport utime\n\nCOLS = 16\n\ni2c = I2C(0, sda=Pin(0), scl=Pin(1), freq=400000)\nlcd = DIYables_LCD_I2C(i2c, 0x27, 2, COLS)\nlcd.backlight_on()\nlcd.clear()\nlcd.set_cursor(0, 0)\nlcd.print("Scroll demo")\n\nmsg = "Scrolling text on a tiny screen   "\npadded = " " * COLS + msg\nloop = padded + padded\n\nwhile True:\n    for i in range(len(padded)):\n        lcd.set_cursor(0, 1)\n        lcd.print(loop[i:i + COLS])\n        utime.sleep_ms(300)')
         ]]
     ]],
+    ['Components', PARTS.map(x => [x.name, [['d', x.svg], n(x.note), m(x.code)]])],
     ['Pico W Pinout', [
         ['Diagram', [
             ['d', picoSvg()],
